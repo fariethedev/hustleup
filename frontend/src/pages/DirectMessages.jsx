@@ -9,6 +9,7 @@ import { formatPrice } from '../utils/constants';
 import { uploadUrl } from '../config';
 import { shortName } from '../utils/displayName';
 import SmartImage from '../components/SmartImage';
+import VoiceNote from '../components/VoiceNote';
 import OfferMessageCard from '../components/OfferMessageCard';
 import StoryViewer from '../components/stories/StoryViewer';
 import { MessageCircleOff, CircleUserRound, ShieldCheck, MoveLeft, Link2, Laugh, EllipsisVertical, ScanSearch, SendHorizontal, CircleCheck, ListChecks, Bookmark, CircleX, NotebookPen as StickerIcon, RefreshCcw, Cigarette, ShoppingBasket, ThumbsUp, WandSparkles, BadgeDollarSign, MailQuestion } from 'lucide-react';
@@ -1763,9 +1764,20 @@ export default function DirectMessages() {
                                 isMe
                                   ? 'bg-[#CDFF00]/15 border-[#CDFF00]/30'
                                   : 'bg-white/[0.06] border-white/10'
-                              } ${isImage ? 'p-1' : 'px-3 pt-1.5 pb-1'}`}
+                              } ${isImage || (msg.messageType === 'VIDEO' && msg.mediaUrl) ? 'p-1' : 'px-3 pt-1.5 pb-1'}`}
                             >
-                              {isImage ? (
+                              {msg.messageType === 'AUDIO' && msg.mediaUrl ? (
+                                <div className="flex items-end gap-2">
+                                  <VoiceNote src={msg.mediaUrl} durationMs={msg.mediaDurationMs} id={msg.id} mine={isMe} />
+                                  <span className="flex items-center gap-1 pb-1 shrink-0"><span className="text-[11px] text-gray-400 leading-none">{formatClock(msg.createdAt)}</span>{ticks}</span>
+                                </div>
+                              ) : msg.messageType === 'VIDEO' && msg.mediaUrl ? (
+                                <>
+                                  <video src={uploadUrl(msg.mediaUrl)} controls playsInline preload="metadata" className="rounded-xl max-h-[360px] w-full min-w-[200px] bg-black" />
+                                  {msg.content && <p className="text-white whitespace-pre-wrap px-1.5 pt-1.5">{msg.content}</p>}
+                                  <span className="flex items-center justify-end gap-1 px-1.5 pb-1"><span className="text-[11px] text-gray-400 leading-none">{formatClock(msg.createdAt)}</span>{ticks}</span>
+                                </>
+                              ) : isImage ? (
                                 <>
                                   {/* SmartImage, not a bare <img>: it resolves the server-relative
                                       "/uploads/…" the API returns, passes the blob: preview of an
