@@ -10,7 +10,9 @@ import { Feather } from '../src/components/native/Icon';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { loginUser, clearError } from '../src/store/authSlice';
+import { loginUser, googleLogin, clearError } from '../src/store/authSlice';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { fonts } from '../src/components/native/Kit';
 import { useSocialStyles } from '../src/components/native/socialStyles';
 import { useAppTheme } from '../src/theme/ThemeProvider';
@@ -86,6 +88,29 @@ export default function LoginScreen() {
     if (loginUser.fulfilled.match(result)) router.replace(returnTo === '/bond' ? '/bond' : '/(tabs)');
   };
 
+  // Google: open the hustlespace.space sign-in page in an in-app browser, get a Google access
+  // token back on our app link, and exchange it with the API like the website does.
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const handleGoogle = async () => {
+    if (googleBusy) return;
+    setLocalError(''); dispatch(clearError());
+    setGoogleBusy(true);
+    try {
+      const back = Linking.createURL('auth/google');
+      const result = await WebBrowser.openAuthSessionAsync(`https://www.hustlespace.space/mobile-auth.html?redirect=${encodeURIComponent(back)}`, back);
+      if (result.type !== 'success' || !result.url) return;
+      const fragment = new URLSearchParams(result.url.split('#')[1] || '');
+      const token = fragment.get('google_token');
+      if (!token) { setLocalError(fragment.get('error') === 'access_denied' ? 'Google sign-in was cancelled.' : 'Google sign-in did not finish. Please try again.'); return; }
+      const signedIn = await dispatch(googleLogin(token));
+      if (googleLogin.fulfilled.match(signedIn)) router.replace(returnTo === '/bond' ? '/bond' : '/(tabs)');
+    } catch {
+      setLocalError('Could not open Google sign-in. Please try again.');
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
   const rise = (distance) => ({
     opacity: enter,
     transform: [{ translateY: enter.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
@@ -150,6 +175,14 @@ export default function LoginScreen() {
                   style={({ pressed }) => [s.primary, !canSubmit && { opacity: 0.45 }, pressed && { transform: [{ scale: 0.98 }] }]}
                 >
                   {loading ? <ActivityIndicator color={BG} /> : <><Text style={s.primaryText}>Log in</Text><Feather name="arrow-right" size={19} color={BG} /></>}
+                </Pressable>
+
+                <Pressable accessibilityRole="button" accessibilityLabel="Continue with Google" accessibilityState={{ busy: googleBusy }} onPress={handleGoogle} disabled={googleBusy}
+                  style={({ pressed }) => [s.secondary, { backgroundColor: palette.card }, pressed && { opacity: 0.85 }]}>
+                  {googleBusy ? <ActivityIndicator color={TEXT} /> : <>
+                    <Text style={{ fontSize: 18, fontWeight: '900', color: '#4285F4' }}>G</Text>
+                    <Text style={s.secondaryText}>Continue with Google</Text>
+                  </>}
                 </Pressable>
 
                 <View style={s.divider}><View style={s.dividerLine} /><Text style={s.dividerText}>New here?</Text><View style={s.dividerLine} /></View>

@@ -158,6 +158,7 @@ export const authApi = {
   resetPassword: (token, newPassword) => api.post('/auth/reset-password', { token, newPassword }, { skipAuthRefresh: true }),
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
+  googleLogin: (accessToken) => api.post('/auth/oauth/google', { accessToken }, { skipAuthRefresh: true }),
   me: () => api.get('/auth/me'),
 };
 

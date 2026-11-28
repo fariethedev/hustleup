@@ -42,6 +42,28 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
   }
 });
 
+/**
+ * Google sign-in. The access token comes from the hustlespace.space sign-in page the app opens
+ * in an in-app browser; the API checks it was issued to our Google client and returns the same
+ * session shape as a password login.
+ */
+export const googleLogin = createAsyncThunk('auth/googleLogin', async (googleAccessToken, { rejectWithValue }) => {
+  try {
+    const res = await authApi.googleLogin(googleAccessToken);
+    const { accessToken, refreshToken } = res.data;
+    if (!accessToken) throw new Error('The server did not return a session.');
+    await AsyncStorage.setItem('hustleup_token', accessToken);
+    if (refreshToken) await AsyncStorage.setItem('hustleup_refresh', refreshToken);
+    let userData;
+    try { userData = buildUserData((await authApi.me()).data); }
+    catch { userData = buildUserData(res.data); }
+    await AsyncStorage.setItem('hustleup_user', JSON.stringify(userData));
+    return userData;
+  } catch (err) {
+    return rejectWithValue(err.response?.data?.error || err.response?.data?.message || err.message || 'Google sign-in failed');
+  }
+});
+
 export const registerUser = createAsyncThunk('auth/register', async (data, { rejectWithValue }) => {
   try {
     const res = await authApi.register(data);
@@ -106,6 +128,9 @@ const authSlice = createSlice({
         state.isAuthenticated = true;
         state.user = action.payload;
       })
+      .addCase(googleLogin.pending, (state) => { state.loading = true; state.error = null; })
+      .addCase(googleLogin.fulfilled, (state, action) => { state.loading = false; state.isAuthenticated = true; state.user = action.payload; })
+      .addCase(googleLogin.rejected, (state, action) => { state.loading = false; state.error = action.payload; })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;

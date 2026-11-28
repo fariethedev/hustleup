@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Sign in to HustleSpace</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F5F6F3; color: #18181B;
+      font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    @media (prefers-color-scheme: dark) { body { background: #0E0E10; color: #F5F5F7; } .card { background: #1B1B1F !important; border-color: #34343A !important; } }
+    .card { width: min(360px, calc(100vw - 32px)); padding: 28px 24px; border-radius: 22px; background: #fff; border: 1px solid #E4E4E7; text-align: center; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    p { margin: 0 0 18px; color: #52525B; font-size: 14px; }
+    a.btn { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; border-radius: 25px; background: #CDFF00; color: #151A00;
+      font-weight: 700; text-decoration: none; }
+    .err { color: #B42332; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="title">Signing you in…</h1>
+    <p id="msg">Taking you to Google.</p>
+    <a class="btn" id="go" href="#" hidden>Continue with Google</a>
+  </div>
+  <script>
+    // Google sign-in for the HustleSpace app. The app opens this page in an in-app browser
+    // with ?redirect=<app link>; Google sends the person back here with a short-lived access
+    // token, and this page hands that token to the app, which exchanges it with the API
+    // (POST /auth/oauth/google, which checks the token was issued to our client).
+    // Only app links are accepted as the destination, so this page cannot be used to send
+    // a token to a website.
+    (function () {
+      var CLIENT_ID = '834307311289-ulrde8o7bsai93l1om3reu7812eeet5b.apps.googleusercontent.com';
+      var SELF = location.origin + location.pathname;
+      var allowed = function (u) { return /^(hustlespace|exps?):\/\//i.test(u || ''); };
+      var show = function (title, msg, err) {
+        document.getElementById('title').textContent = title;
+        var m = document.getElementById('msg'); m.textContent = msg; m.className = err ? 'err' : '';
+      };
+      var hash = new URLSearchParams(location.hash.slice(1));
+      var query = new URLSearchParams(location.search);
+
+      // Back from Google.
+      if (hash.get('access_token') || hash.get('error')) {
+        var dest = hash.get('state') || '';
+        if (!allowed(dest)) { show('Something went wrong', 'Please go back to the app and try again.', true); return; }
+        var sep = dest.indexOf('#') >= 0 ? '&' : '#';
+        var payload = hash.get('access_token') ? 'google_token=' + encodeURIComponent(hash.get('access_token')) : 'error=' + encodeURIComponent(hash.get('error'));
+        show('Done', 'Returning to HustleSpace…');
+        location.replace(dest + sep + payload);
+        return;
+      }
+
+      // Started by the app.
+      var redirect = query.get('redirect');
+      if (!allowed(redirect)) { show('Open this from the app', 'Use "Continue with Google" in the HustleSpace app.', true); return; }
+      var url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+        client_id: CLIENT_ID, redirect_uri: SELF, response_type: 'token',
+        scope: 'openid email profile', prompt: 'select_account', state: redirect,
+      }).toString();
+      var go = document.getElementById('go'); go.href = url; go.hidden = false;
+      location.replace(url);
+    })();
+  </script>
+</body>
+</html>
