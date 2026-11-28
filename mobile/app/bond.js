@@ -606,6 +606,7 @@ export default function BondScreen() {
   } else if (tab === 'likes') {
     body = (
       <FlatList
+        key="likes-grid"
         data={likes}
         numColumns={2}
         keyExtractor={p => String(p.id)}
@@ -635,6 +636,7 @@ export default function BondScreen() {
   } else if (tab === 'matches') {
     body = (
       <FlatList
+        key="matches-list"
         data={matches}
         keyExtractor={m => String(m.id)}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 120 }}
