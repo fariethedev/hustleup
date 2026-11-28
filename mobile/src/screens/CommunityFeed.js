@@ -519,6 +519,9 @@ const CommentsSheet = ({ visible, postId, onClose, onCountChange }) => {
           </View>
         </View>
       </KeyboardAvoidingView>
+      {/* The cropper has to be presented from inside this sheet: iOS will not show a second
+          root-level modal over it, so a photo pick would wait forever. */}
+      <CropHost />
     </Modal>
   );
 };
