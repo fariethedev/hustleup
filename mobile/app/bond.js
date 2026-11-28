@@ -18,15 +18,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { Feather } from '../../src/components/native/Icon';
+import { Feather } from '../src/components/native/Icon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { datingApi } from '../../src/api/client';
-import { mediaUrl, pickCroppedPhoto, uploadAsset } from '../../src/utils/media';
-import { errorMessage } from '../../src/utils/marketplace';
+import { datingApi } from '../src/api/client';
+import { useSelector } from 'react-redux';
+import { BackButton } from '../src/components/native/Kit';
+import { mediaUrl, pickCroppedPhoto, uploadAsset } from '../src/utils/media';
+import { errorMessage } from '../src/utils/marketplace';
 
 // Same option sets as the web app (frontend/src/pages/Dating.jsx) so a profile edited on
 // one platform reads identically on the other.
@@ -140,6 +142,71 @@ function SwipeCard({ profile, width, height, onOpenDetail, stamps }) {
         </View>
       </LinearGradient>
     </View>
+  );
+}
+
+// ─── Quick join: Bond profile from your HustleSpace account ────────────────────
+function QuickJoin({ account, onJoined, onMore }) {
+  const [gender, setGender] = useState('');
+  const [showMe, setShowMe] = useState('Everyone');
+  const [age, setAge] = useState('');
+  const [lookingFor, setLookingFor] = useState('Friends');
+  const [photo, setPhoto] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const avatar = account?.avatarUrl;
+  const first = (account?.fullName || account?.username || 'there').split(' ')[0];
+
+  const pick = async () => {
+    try { const a = await pickCroppedPhoto([4, 5]); if (a) setPhoto(a); } catch (e) { Alert.alert('Photo access', e.message); }
+  };
+  const join = async () => {
+    if (!gender) return Alert.alert('Choose your gender', 'Bond matches on Male or Female.');
+    const n = Number(age);
+    if (!Number.isInteger(n) || n < 18 || n > 100) return Alert.alert('Check your age', 'You must be 18 or over to use Bond.');
+    if (!avatar && !photo) return Alert.alert('Add a photo', 'People need to see who they are matching with.');
+    setSaving(true);
+    try {
+      const fd = new FormData();
+      fd.append('bio', (account?.bio || '').trim() || `Hi, I'm ${first}. Say hello!`);
+      fd.append('age', String(n));
+      fd.append('location', account?.city || '');
+      fd.append('gender', gender);
+      fd.append('showMe', showMe);
+      fd.append('lookingFor', lookingFor);
+      fd.append('interests', '');
+      fd.append('keepPhotos', JSON.stringify(avatar && !photo ? [avatar] : []));
+      if (photo) fd.append('photos', uploadAsset(photo));
+      const { data } = await datingApi.saveProfile(fd);
+      onJoined(data);
+    } catch (e) {
+      Alert.alert('Could not join Bond', errorMessage(e, 'Please try again.'));
+    } finally { setSaving(false); }
+  };
+
+  const shown = photo ? photo.uri : avatar ? mediaUrl(avatar) : null;
+  return (
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 60, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <View style={{ alignItems: 'center', gap: 10 }}>
+        <Pressable onPress={pick} accessibilityRole="button" accessibilityLabel="Bond photo" style={{ width: 132, height: 165, borderRadius: 22, overflow: 'hidden', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' }}>
+          {shown ? <Image source={{ uri: shown }} style={{ width: '100%', height: '100%' }} /> : <Feather name="camera" size={28} color={C.accentInk} />}
+          <View style={{ position: 'absolute', right: 8, bottom: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: '#000000AA', alignItems: 'center', justifyContent: 'center' }}><Feather name="pencil" size={14} color="#FFF" /></View>
+        </Pressable>
+        <Text style={{ color: C.text, fontSize: 22, fontWeight: '800' }}>Hi {first}, ready to swipe?</Text>
+        <Text style={[s.muted, { textAlign: 'center' }]}>We&apos;ll use your HustleSpace photo, name{account?.city ? ', city' : ''} and bio. Just answer a few things.</Text>
+      </View>
+      <View style={{ gap: 8 }}><Text style={s.label}>I am</Text><View style={s.chipRow}>{GENDER_OPTIONS.map(o => <Chip key={o} label={o} selected={gender === o} onPress={() => setGender(o)} />)}</View></View>
+      <View style={{ gap: 8 }}><Text style={s.label}>Show me</Text><View style={s.chipRow}>{SHOW_ME_OPTIONS.map(o => <Chip key={o} label={o} selected={showMe === o} onPress={() => setShowMe(o)} />)}</View></View>
+      <View style={{ gap: 8 }}>
+        <Text style={s.label}>My age</Text>
+        <TextInput value={age} onChangeText={v => setAge(v.replace(/\D/g, '').slice(0, 3))} keyboardType="number-pad" placeholder="18+" placeholderTextColor={C.muted}
+          style={{ height: 50, borderRadius: 14, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, paddingHorizontal: 16, color: C.text, fontSize: 16, fontWeight: '700' }} />
+      </View>
+      <View style={{ gap: 8 }}><Text style={s.label}>Here for</Text><View style={s.chipRow}>{LOOKING_FOR_OPTIONS.map(o => <Chip key={o} label={o} selected={lookingFor === o} onPress={() => setLookingFor(o)} />)}</View></View>
+      <TouchableOpacity style={[s.primaryBtn, { alignSelf: 'stretch', alignItems: 'center' }]} onPress={join} disabled={saving}>
+        {saving ? <ActivityIndicator color="#151A00" /> : <Text style={s.primaryBtnText}>Start swiping</Text>}
+      </TouchableOpacity>
+      <Pressable onPress={onMore} hitSlop={8} style={{ alignSelf: 'center' }}><Text style={{ color: C.accentInk, fontWeight: '700', fontSize: 14 }}>Add more photos and interests instead</Text></Pressable>
+    </ScrollView>
   );
 }
 
@@ -358,6 +425,7 @@ export default function BondScreen() {
   const cardW = screenW - 24;
   const cardH = Math.min(screenH * 0.62, cardW * 1.45);
 
+  const account = useSelector(st => st.auth.user);
   const [tab, setTab] = useState('discover');
   const [me, setMe] = useState(undefined); // undefined = loading, null = no profile
   const [deck, setDeck] = useState([]);
@@ -515,6 +583,7 @@ export default function BondScreen() {
 
   const header = (
     <View style={s.header}>
+      <BackButton fallback="/(tabs)/more" />
       <TouchableOpacity onPress={() => setEditing(true)} accessibilityLabel="Edit your Bond profile" style={s.headerIcon}>
         {parsePhotos(me)[0] ? <Image source={{ uri: mediaUrl(parsePhotos(me)[0]) }} style={s.headerAvatar} /> : <Feather name="user" size={20} color={C.text} />}
       </TouchableOpacity>
@@ -533,14 +602,7 @@ export default function BondScreen() {
   if (loading && me === undefined) {
     body = <View style={s.center}><ActivityIndicator color={C.accentInk} size="large" /><Text style={s.muted}>Finding people near you…</Text></View>;
   } else if (needsSetup) {
-    body = (
-      <View style={s.center}>
-        <View style={s.emptyIcon}><Feather name="heart" size={34} color={C.accentInk} /></View>
-        <Text style={s.emptyTitle}>Create your Bond profile</Text>
-        <Text style={s.muted}>Add photos, say who you are and who you want to meet. Bond is free for everyone.</Text>
-        <TouchableOpacity style={s.primaryBtn} onPress={() => setEditing(true)}><Text style={s.primaryBtnText}>Get started</Text></TouchableOpacity>
-      </View>
-    );
+    body = <QuickJoin account={account} onJoined={(saved) => { setMe(saved); loadDeck(); }} onMore={() => setEditing(true)} />;
   } else if (tab === 'likes') {
     body = (
       <FlatList
