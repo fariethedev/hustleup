@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Feather } from '../native/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
@@ -90,6 +90,7 @@ export function ReportButton({ targetType, targetId, children }) {
 export function TraderNotice({ sellerId }) {
   const c = usePalette();
   const [t, setT] = useState(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!sellerId) return;
     trustApi.trader(sellerId).then(r => setT(r.data)).catch(() => setT(null));
@@ -98,14 +99,22 @@ export function TraderNotice({ sellerId }) {
   const business = t.sellerType === 'BUSINESS';
   const details = [t.businessName, t.registrationNo && `Reg. ${t.registrationNo}`, t.vatNumber && `VAT ${t.vatNumber}`, t.address, t.contactEmail].filter(Boolean).join(' · ');
   return (
-    <View style={{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
-      <Feather name={business ? 'briefcase' : 'user'} size={17} color={business ? c.accent : c.muted} style={{ marginTop: 2 }} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Copy style={{ fontFamily: fonts.medium, fontSize: 12, letterSpacing: 0.6 }}>{business ? 'BUSINESS SELLER' : 'PRIVATE SELLER'}</Copy>
-        {business && !!details && <Copy style={{ fontSize: 12 }}>{details}</Copy>}
-        <Copy muted style={{ fontSize: 12 }}>{t.consumerRights}</Copy>
+    <Pressable onPress={() => setOpen(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${business ? 'Business seller' : 'Private seller'}. ${open ? 'Hide' : 'Show'} what this means`}
+      style={{ padding: 12, borderRadius: 14, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, gap: open ? 8 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Feather name={business ? 'briefcase' : 'user'} size={16} color={business ? c.purple : c.muted} />
+        <Text style={{ flex: 1, color: c.text, fontSize: 13, fontWeight: '700' }} numberOfLines={1}>
+          {business ? 'Business seller' : 'Private seller'}{business && t.businessName ? ` · ${t.businessName}` : ''}
+        </Text>
+        <Text style={{ color: c.purple, fontSize: 12, fontWeight: '700' }}>{open ? 'Hide' : 'What this means'}</Text>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={15} color={c.muted} />
       </View>
-    </View>
+      {open && <View style={{ gap: 4, paddingLeft: 26 }}>
+        {business && !!details && <Text style={{ color: c.text, fontSize: 12, lineHeight: 18 }}>{details}</Text>}
+        {!!t.consumerRights && <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>{t.consumerRights}</Text>}
+      </View>}
+    </Pressable>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { selectUser } from '../store/authSlice';
-import { Flag, ShieldAlert, Store, User as UserIcon, Gavel, X } from 'lucide-react';
+import { ChevronDown, Flag, ShieldAlert, Store, User as UserIcon, Gavel, X } from 'lucide-react';
 import { trustApi, claimsApi, dispatchToast } from '../api/client';
 
 /*
@@ -80,15 +80,21 @@ export function TraderNotice({ sellerId }) {
   }, [sellerId]);
   if (!t) return null;
   const business = t.sellerType === 'BUSINESS';
+  const details = [t.businessName, t.registrationNo && `Reg. ${t.registrationNo}`, t.vatNumber && `VAT ${t.vatNumber}`, t.address, t.contactEmail].filter(Boolean).join(' · ');
   return (
-    <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
-      {business ? <Store className="w-4 h-4 text-[#CDFF00] mt-0.5 shrink-0" /> : <UserIcon className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />}
-      <div className="text-xs leading-relaxed text-gray-400">
-        <p className="font-black text-white text-[11px] tracking-widest mb-0.5">{business ? 'BUSINESS SELLER' : 'PRIVATE SELLER'}</p>
-        {business && <p className="text-gray-300">{[t.businessName, t.registrationNo && `Reg. ${t.registrationNo}`, t.vatNumber && `VAT ${t.vatNumber}`, t.address, t.contactEmail].filter(Boolean).join(' · ')}</p>}
-        <p>{t.consumerRights}</p>
+    <details className="group rounded-2xl bg-white/[0.03] border border-white/10 open:pb-3">
+      <summary className="flex items-center gap-2.5 px-3.5 py-2.5 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+        {business ? <Store className="w-4 h-4 text-[#CDFF00] shrink-0" /> : <UserIcon className="w-4 h-4 text-gray-400 shrink-0" />}
+        <span className="flex-1 min-w-0 truncate text-sm font-semibold text-white">{business ? 'Business seller' : 'Private seller'}{business && t.businessName ? ` · ${t.businessName}` : ''}</span>
+        <span className="text-xs font-semibold text-gray-400 group-open:hidden">What this means</span>
+        <span className="text-xs font-semibold text-gray-400 hidden group-open:inline">Hide</span>
+        <ChevronDown className="w-4 h-4 text-gray-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="px-3.5 pl-10 text-xs leading-relaxed text-gray-400 space-y-1">
+        {business && details && <p className="text-gray-300">{details}</p>}
+        {t.consumerRights && <p>{t.consumerRights}</p>}
       </div>
-    </div>
+    </details>
   );
 }
 
