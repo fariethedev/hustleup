@@ -206,7 +206,8 @@ export default function OrdersScreen() {
       {!!claim && <ClaimActions claim={claim} colors={colors} />}
       <View style={s.actions}>
         {state.canRespond && <><Button title="Accept offer" icon="check" primary onPress={() => run(() => bookingsApi.accept(order.id, order.version))} /><Button title="Counter offer" icon="edit-2" onPress={() => open('counter', order)} /></>}
-        {state.canPay && <Button title="Pay securely" icon="credit-card" primary onPress={() => run(async () => {
+        {state.canCompleteCash && <Button title="Mark done · cash received" icon="check-circle" primary onPress={() => Alert.alert('Mark this appointment done?', 'Only once it has happened and you have been paid in cash.', [{ text: 'Not yet', style: 'cancel' }, { text: 'Mark done', onPress: () => run(() => bookingsApi.complete(order.id)) }])} />}
+        {state.canPay && <Button title={state.payAfter ? 'Pay now' : 'Pay securely'} icon="credit-card" primary onPress={() => run(async () => {
           const { data } = await bookingsApi.checkoutSession(order.id);
           pendingSession.current = data.url?.match(/cs_(test|live)_[A-Za-z0-9]+/)?.[0] || null;
           await WebBrowser.openBrowserAsync(stripeUrl(data.url));

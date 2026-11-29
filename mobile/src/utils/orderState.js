@@ -20,10 +20,15 @@ export function orderState(order, userId, claim) {
     canReceive: buyer && paid && active && !open && !order.fulfilment?.buyerConfirmedAt,
     canReport: buyer && paid && active && !open,
     canTrack: !buyer && paid && active && !order.fulfilment?.buyerConfirmedAt,
-    canPay: buyer && order.kind === 'booking' && order.status === 'BOOKED' && (!order.paymentStatus || order.paymentStatus === 'PENDING'),
-    payout: ['TRANSFERRED', 'RELEASED'].includes(order.paymentStatus || order.payoutStatus) ? 'Released to seller'
+    canPay: buyer && order.kind === 'booking' && order.status === 'BOOKED' && order.paymentMethod !== 'CASH' && (!order.paymentStatus || order.paymentStatus === 'PENDING'),
+    // Cash appointments are settled in person: the seller closes them once it has happened.
+    canCompleteCash: !buyer && order.kind === 'booking' && order.status === 'BOOKED' && order.paymentMethod === 'CASH',
+    cash: order.paymentMethod === 'CASH',
+    payAfter: order.paymentMethod === 'AFTER',
+    payout: order.paymentMethod === 'CASH' ? (order.status === 'COMPLETED' ? 'Paid in cash' : 'Cash at the appointment')
+      : ['TRANSFERRED', 'RELEASED'].includes(order.paymentStatus || order.payoutStatus) ? 'Released to seller'
       : open ? 'On hold · problem reported' : !active ? 'Closed'
       : order.fulfilment?.buyerConfirmedAt ? 'Receipt approved · release pending'
-      : paid ? 'Awaiting receipt confirmation' : 'Awaiting payment',
+      : paid ? 'Awaiting receipt confirmation' : order.paymentMethod === 'AFTER' ? 'Pays in the app after the appointment' : 'Awaiting payment',
   };
 }

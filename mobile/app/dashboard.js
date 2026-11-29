@@ -4,12 +4,11 @@ import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../src/components/native/Icon';
-import { bookingsApi, listingsApi, notificationsApi, payoutsApi, shopsApi, swapsApi, ticketsApi } from '../src/api/client';
+import { bookingsApi, listingsApi, payoutsApi, shopsApi, swapsApi } from '../src/api/client';
 import { useRemote } from '../src/hooks/useRemote';
 import { Copy, fonts, LIME, Notice, Screen, usePalette } from '../src/components/native/Kit';
 import { Group, Row } from '../src/components/native/GroupedList';
 import CreateListingModal from '../src/components/listings/CreateListingModal';
-import { ticketIsPast } from '../src/utils/tickets';
 import { money } from '../src/utils/marketplace';
 import { mediaUrl } from '../src/utils/media';
 
@@ -62,8 +61,8 @@ export default function Dashboard() {
 
   const fetcher = useCallback(async () => {
     const calls = {
-      bookings: bookingsApi.getAll(), orders: shopsApi.orders(), sales: shopsApi.sales(), listings: listingsApi.getMyListings(),
-      tickets: ticketsApi.my(), alerts: notificationsApi.getAll(), shop: shopsApi.mine(), payouts: payoutsApi.status(), swaps: swapsApi.incoming(),
+      bookings: bookingsApi.getAll(), sales: shopsApi.sales(), listings: listingsApi.getMyListings(),
+      shop: shopsApi.mine(), payouts: payoutsApi.status(), swaps: swapsApi.incoming(),
     };
     const keys = Object.keys(calls);
     const results = await Promise.allSettled(Object.values(calls));
@@ -78,16 +77,18 @@ export default function Dashboard() {
   const sellerBookings = bookings.filter(b => b.role === 'seller');
   const needsReply = sellerBookings.filter(b => ['INQUIRED', 'NEGOTIATING'].includes(b.status) && (b.lastOfferBy || (b.status === 'NEGOTIATING' ? b.sellerId : b.buyerId)) !== user?.id);
   const inProgress = sellerBookings.filter(b => b.status === 'BOOKED');
+  const [now] = useState(() => Date.now());
+  const appointments = sellerBookings
+    .filter(b => ['BOOKED', 'ACCEPTED', 'PAID'].includes(b.status) && b.scheduledAt && Date.parse(b.scheduledAt) > now - 3600000)
+    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
+  const payLabel = b => (b.paymentMethod === 'CASH' ? 'Cash at appointment' : b.paymentMethod === 'AFTER' ? 'Pays after' : b.paymentStatus === 'PAID' || b.paymentStatus === 'SUCCEEDED' ? 'Paid in app' : 'Awaiting payment');
   const earnedByCurrency = {};
   sellerBookings.filter(b => SALE_DONE.includes(b.status)).forEach(b => { earnedByCurrency[b.currency || 'PLN'] = (earnedByCurrency[b.currency || 'PLN'] || 0) + Number(b.agreedPrice || 0); });
   sales.filter(o => SHOP_PAID.includes(o.status)).forEach(o => { earnedByCurrency[o.currency || 'PLN'] = (earnedByCurrency[o.currency || 'PLN'] || 0) + Number(o.totalPrice || 0); });
   const earned = Object.entries(earnedByCurrency);
   const payoutsReady = !!data?.payouts?.payoutsEnabled;
-  const unreadAlerts = (Array.isArray(data?.alerts) ? data.alerts : []).filter(n => !n.read && !n.isRead).length;
   const pendingSwaps = (Array.isArray(data?.swaps) ? data.swaps : []).filter(s => s.status === 'PENDING').length;
   const openShopOrders = sales.filter(o => o.status === 'PAID').length;
-  const upcomingTickets = (Array.isArray(data?.tickets) ? data.tickets : []).filter(t => !ticketIsPast(t)).length;
-  const purchases = bookings.filter(b => b.role !== 'seller').length + (Array.isArray(data?.orders) ? data.orders.length : 0);
   const events = listings.filter(l => l.listingType === 'EVENT');
   const go = (pathname, params) => router.push(params ? { pathname, params } : pathname);
   const selling = () => go('/profile/orders', { view: 'selling' });
@@ -125,8 +126,8 @@ export default function Dashboard() {
       <View style={{ flexDirection: 'row', paddingHorizontal: 4 }}>
         <Action primary icon="plus" label="Add listing" onPress={() => setCreating(true)} />
         <Action icon="shopping-bag" label={shop ? 'My shop' : 'Open shop'} onPress={() => go(shop ? '/shop/manage' : '/shop/create')} />
-        <Action icon="package" label="Orders" onPress={() => go('/profile/orders')} />
-        <Action icon="credit-card" label="Payouts" onPress={() => go('/profile/bank')} />
+        <Action icon="package" label="Sales" onPress={selling} />
+        <Action icon="wallet" label="Earnings" onPress={() => go('/profile/wallet')} />
       </View>
 
       {error && <Notice message={error} onRetry={reload} />}
@@ -142,8 +143,19 @@ export default function Dashboard() {
         <Stat label="Active listings" value={listings.length} icon="grid" onPress={() => go('/profile/listings')} />
         <Stat label="In progress" value={inProgress.length + openShopOrders} icon="truck" onPress={selling} />
         <Stat label="Needs reply" value={needsReply.length} icon="message-circle" warn={needsReply.length > 0} onPress={selling} />
-        <Stat label="Upcoming tickets" value={upcomingTickets} icon="calendar" onPress={() => go('/tickets')} />
+        <Stat label="Appointments" value={appointments.length} icon="calendar" onPress={selling} />
       </View>
+
+      {appointments.length > 0 && (
+        <Group title="Upcoming appointments" footer="Cash and pay-after bookings: mark them done in Sales once the appointment has happened.">
+          {appointments.slice(0, 5).map(b => (
+            <Row key={b.id} icon="calendar" tone="purple"
+              label={`${new Date(b.scheduledAt).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${b.buyerName || b.customerName || 'Customer'}`}
+              subtitle={`${b.ticketTier || b.listingTitle || 'Appointment'} · ${payLabel(b)}`}
+              onPress={() => go('/profile/orders', { view: 'selling', bookingId: String(b.id) })} />
+          ))}
+        </Group>
+      )}
 
       {/* Shop */}
       {shop ? (
@@ -178,23 +190,10 @@ export default function Dashboard() {
 
       <Group title="Selling">
         <Row icon="grid" label="My listings" count={listings.length} tone="purple" onPress={() => go('/profile/listings')} />
-        <Row icon="bar-chart-2" label="Sales" count={sellerBookings.length + sales.length} onPress={selling} />
+        <Row icon="package" label="Sales and appointments" count={sellerBookings.length + sales.length} onPress={selling} />
         <Row icon="repeat" label="Swaps" count={pendingSwaps} tone="purple" onPress={() => go('/swaps')} />
         <Row icon="trending-up" label="Insights" onPress={() => go('/profile/insights')} />
-      </Group>
-
-      <Group title="Buying">
-        <Row icon="package" label="My orders" count={purchases} tone="purple" onPress={() => go('/profile/orders', { view: 'buying' })} />
-        <Row icon="credit-card" label="Tickets" count={upcomingTickets} onPress={() => go('/tickets')} />
-        <Row icon="shopping-cart" label="Cart" tone="purple" onPress={() => go('/cart')} />
-        <Row icon="star" label="Reviews" onPress={() => go('/profile/reviews')} />
-      </Group>
-
-      <Group title="Account">
-        <Row icon="dollar-sign" label="Payments & payouts" value={payoutsReady ? 'Connected' : 'Not set up'} tone={payoutsReady ? 'accent' : 'warn'} onPress={() => go('/profile/bank')} />
-        <Row icon="trending-up" label="Earnings" subtitle="Money on its way and released" tone="purple" onPress={() => go('/profile/wallet')} />
-        <Row icon="bell" label="Notifications" count={unreadAlerts} onPress={() => go('/notifications')} />
-        <Row icon="settings" label="Settings" tone="purple" onPress={() => go('/profile/settings')} />
+        <Row icon="landmark" label="Payouts" value={payoutsReady ? 'Connected' : 'Not set up'} tone={payoutsReady ? 'accent' : 'warn'} onPress={() => go('/profile/bank')} />
       </Group>
 
       {events.length > 0 && (
