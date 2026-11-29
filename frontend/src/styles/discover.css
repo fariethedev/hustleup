@@ -7,8 +7,8 @@
 .discover-toolbar { position: relative; background: transparent; }
 /* The toolbar stays in document flow: no sticky positioning or scroll transforms. */
 [data-theme="light"] .discover-eyebrow,
-[data-theme="light"] .discover-text-link,
-[data-theme="light"] .discover-select.is-filtered { color: #526b00; }
+[data-theme="light"] .discover-text-link { color: #526b00; }
+
 .discover-search { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 50px; background: var(--surface-card); border: 1px solid var(--line-subtle); border-radius: 14px; color: var(--ink-muted); }
 .discover-search:focus-within { border-color: var(--accent-ink); }
 .discover-search input { width: 100%; min-width: 0; min-height: 48px; background: transparent; outline: none; color: var(--ink-primary); font-size: 16px; }
@@ -16,15 +16,27 @@
 .discover-tabs { display: flex; border-bottom: 1px solid var(--line-subtle); margin-top: 12px; }
 .discover-tab { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; padding: 16px 8px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: var(--ink-muted); }
 .discover-tab.is-active { border-bottom-color: var(--ink-primary); color: var(--ink-primary); }
-.discover-filters { padding: 18px 0; }
-.discover-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
-.discover-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); color: var(--ink-muted); font-size: 12px; font-weight: 600; }
+.discover-filters { padding: 18px 0 8px; display: grid; gap: 12px; }
+.discover-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+  /* Fade the far edge so it is obvious the row scrolls sideways. */
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); padding-right: 32px; }
+.discover-chip-row::-webkit-scrollbar { display: none; }
+.discover-chip { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 0 15px; border-radius: 20px; border: 1px solid var(--line-strong); color: var(--ink-primary); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.discover-chip svg { opacity: .75; }
+.discover-chip.is-active svg { opacity: 1; }
 .discover-chip.is-active { background: #cdff00; border-color: var(--accent-ink); color: #090909; }
 .discover-filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.discover-select { min-height: 44px; display: flex; align-items: center; gap: 7px; color: var(--ink-muted); }
-.discover-select select { min-width: 0; appearance: none; padding: 10px 0; color: inherit; background: transparent; font-size: 12px; outline: none; }
-.discover-select.is-filtered { color: var(--accent-ink); }
-.discover-clear { min-height: 44px; padding: 0 12px; color: var(--ink-primary); font-size: 12px; text-decoration: underline; }
+/* Each filter is one pill: icon, value and chevron inside a single border. */
+.discover-select { position: relative; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px 0 13px; border: 1px solid var(--line-strong); border-radius: 20px; color: var(--ink-primary); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.discover-select:hover { border-color: var(--ink-muted); }
+.discover-select:focus-within { border-color: var(--accent-ink); }
+.discover-select > svg { flex-shrink: 0; opacity: .7; pointer-events: none; }
+.discover-select select { min-width: 0; -webkit-appearance: none; appearance: none; border: 0 !important; box-shadow: none !important; border-radius: 0; padding: 9px 2px; margin: 0; color: inherit; background: transparent !important; font: inherit; font-size: 13px; font-weight: 600; outline: none; cursor: pointer; }
+.discover-select select option { color: #111; background: #fff; }
+.discover-select.is-filtered { color: #090909; background: #cdff00; border-color: #cdff00; }
+.discover-select.is-filtered > svg { opacity: 1; }
+.discover-clear { min-height: 40px; padding: 0 12px; color: var(--ink-muted); font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.discover-clear:hover { color: var(--ink-primary); }
 .discover-content { display: grid; gap: 36px; }
 .discover-grid { display: grid; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .discover-grid-shops { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -51,6 +63,12 @@
 .discover-skeleton span:last-child { width: 45%; }
 .discover-pagination { display: grid; place-items: center; gap: 10px; margin-top: 28px; }
 .discover-pagination p { color: var(--ink-muted); font-size: 12px; }
+/* Tablets (iPad portrait and small laptops): three across, not four. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .discover-container { padding: 28px 24px 56px; }
+  .discover-grid, .discover-grid-creators { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .discover-grid-shops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 767px) {
   .discover-container { padding: 16px 16px 40px; }
   .discover-heading { margin-bottom: 12px; }
