@@ -6,7 +6,8 @@ import { Feather } from '../native/Icon';
 import { useRouter } from 'expo-router';
 import { authApi, feedApi, listingsApi } from '../../api/client';
 import ListingTypeFields, { TYPE_COPY, defaultExtra, toSubmission, validateExtra } from './ListingTypeFields';
-import { LISTING_CATEGORIES, categoryLabel, errorMessage } from '../../utils/marketplace';
+import { LISTING_CATEGORIES, categoryLabel, errorMessage, needsPayouts } from '../../utils/marketplace';
+import { promptPayouts } from '../../utils/payoutsPrompt';
 import { pickCroppedPhoto, uploadAsset } from '../../utils/media';
 
 import { usePalette } from '../native/Kit';
@@ -113,7 +114,8 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
           { text: 'Later', style: 'cancel' },
           { text: 'Verify now', onPress: () => { authApi.resendCode(body.email).catch(() => {}); onClose(); router.push({ pathname: '/verify-code', params: { email: body.email } }); } },
         ]);
-      } else Alert.alert('Could not publish', errorMessage(error, 'Your draft is still here. Please try again.'));
+      } else if (needsPayouts(error)) promptPayouts(router, onClose);
+      else Alert.alert('Could not publish', errorMessage(error, 'Your draft is still here. Please try again.'));
     }
     finally { submitting.current = false; setBusy(false); }
   };

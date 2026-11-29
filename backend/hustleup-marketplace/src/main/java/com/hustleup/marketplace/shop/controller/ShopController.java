@@ -40,6 +40,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ShopController {
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hustleup.marketplace.payments.service.PayoutGate payoutGate;
     private final ShopRepository shopRepository;
     private final com.hustleup.marketplace.safety.SellerSafetyService sellerSafety;
     private final ShopProductRepository productRepository;
@@ -243,6 +245,7 @@ public class ShopController {
         if (body.getPrice() == null || body.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product price must be zero or more");
         }
+        if (payoutGate != null) payoutGate.requireForProduct(shop.getOwnerId(), body.getPrice());
 
         ShopProduct product = ShopProduct.builder()
                 .shopId(shop.getId())

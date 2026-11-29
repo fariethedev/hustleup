@@ -6,7 +6,8 @@ import { Feather } from '../../src/components/native/Icon';
 import { CropHost } from '../../src/components/native/ImageCropper';
 import { shopsApi } from '../../src/api/client';
 import { usePalette, BackButton } from '../../src/components/native/Kit';
-import { errorMessage, money } from '../../src/utils/marketplace';
+import { errorMessage, money, needsPayouts } from '../../src/utils/marketplace';
+import { promptPayouts } from '../../src/utils/payoutsPrompt';
 import { mediaUrl, pickCroppedPhoto, uploadAsset } from '../../src/utils/media';
 
 const DELIVERY = [['COURIER', 'Courier', 'truck'], ['PARCEL_LOCKER', 'Locker', 'package'], ['PICKUP', 'Pickup', 'map-pin'], ['DIGITAL', 'Digital', 'download']];
@@ -107,7 +108,7 @@ export default function ManageShop() {
   const run = async (key, fn, done) => {
     setBusy(key);
     try { await fn(); await load(); if (done) Alert.alert(done); return true; }
-    catch (e) { Alert.alert('Something went wrong', errorMessage(e)); return false; }
+    catch (e) { if (needsPayouts(e)) promptPayouts(router, () => setProductForm(null)); else Alert.alert('Something went wrong', errorMessage(e)); return false; }
     finally { setBusy(''); }
   };
   const uploadPhoto = async (asset) => {

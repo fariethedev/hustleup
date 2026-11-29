@@ -83,6 +83,8 @@ export default function CreateListing() {
   const [cropIndex, setCropIndex] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Set when the API refuses a paid listing because the seller cannot be paid yet.
+  const [needsPayouts, setNeedsPayouts] = useState(false);
   // Held true for a beat after the server confirms the listing, before the redirect fires —
   // otherwise the publish reads as a plain page navigation instead of the thing it actually
   // is, the end of a three-step form.
@@ -123,6 +125,7 @@ export default function CreateListing() {
 
   const handleSubmit = async () => {
     setError('');
+    setNeedsPayouts(false);
     if (loading) return;
     if (!form.title.trim() || !LISTING_TYPES.some((type) => type.value === form.listingType) || form.price === '' || !Number.isFinite(Number(form.price)) || Number(form.price) < 0) {
       setError('Add a title, pick one category and enter a valid price of 0 or more.');
@@ -182,7 +185,9 @@ export default function CreateListing() {
       setPublished(true);
       setTimeout(() => navigate(`/listing/${res.data.id}`, { replace: true }), 1100);
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Could not publish. Your details are still here — please try again.');
+      const msg = err.response?.data?.message || err.response?.data?.error || '';
+      if (String(msg).includes('PAYOUTS_REQUIRED')) { setNeedsPayouts(true); setError(''); return; }
+      setError(msg || 'Could not publish. Your details are still here — please try again.');
       setLoading(false);
     }
   };
@@ -373,6 +378,17 @@ export default function CreateListing() {
         </div>
 
         <div className="relative glass rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-white/5 overflow-hidden">
+          {needsPayouts && (
+            <div role="alert" className="mb-6 p-4 rounded-xl bg-[#CDFF00]/10 border border-[#CDFF00]/30 text-sm flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex-1">
+                <p className="font-semibold text-white">Set up payouts first</p>
+                <p className="text-gray-300 mt-0.5">To sell something people pay for, connect your bank so you can receive the money. It takes a few minutes. Your listing is kept here.</p>
+              </div>
+              <Link to="/dashboard?tab=payouts" target="_blank" rel="noopener" className="shrink-0 inline-flex items-center justify-center h-10 px-4 rounded-xl bg-[#CDFF00] text-black font-semibold hover:brightness-105">
+                Set up payouts
+              </Link>
+            </div>
+          )}
           {error && (
             <div role="alert" className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-sm flex items-center justify-center gap-2">
               <CircleX className="w-4 h-4" /> {error}

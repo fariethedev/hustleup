@@ -20,6 +20,7 @@ import com.hustleup.common.repository.UserRepository;
 import com.hustleup.common.repository.NotificationRepository;
 import com.hustleup.common.security.EmailVerificationGuard;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -59,6 +60,10 @@ public class ListingService {
     private final com.hustleup.marketplace.trust.ListingRiskService listingRisk; // holds risky listings for review
     private final com.hustleup.marketplace.trust.TrustService trust;
     private final com.hustleup.marketplace.trust.SellerProfileRepository sellerProfiles; // DSA trader details
+
+    /** Blocks paid listings until the seller can receive payouts (optional so unit tests can omit it). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hustleup.marketplace.payments.service.PayoutGate payoutGate;
 
     public ListingService(ListingRepository listingRepository, UserRepository userRepository,
                           ReviewRepository reviewRepository, FileStorageService fileStorageService,
@@ -173,6 +178,7 @@ public class ListingService {
         }
 
         ListingType type = ListingType.valueOf(listingType);
+        if (payoutGate != null) payoutGate.requireForListing(seller.getId(), type, price, payOnPlatform);
         // A listing shows the seller's own photographs and nothing else.
         //
         // This used to top every gallery up to ListingMediaLibrary.MIN_MEDIA with curated,
@@ -364,6 +370,16 @@ public class ListingService {
         }
 
         sellerSafety.requireActive(listing.getSellerId());
+        // Turning a free listing into a paid one (or switching a rental to in-app payment)
+        // needs payouts just like listing it paid in the first place.
+        if (payoutGate != null) {
+            BigDecimal nextPrice = price != null ? price : listing.getPrice();
+            boolean nextPayOnPlatform = payOnPlatform != null ? payOnPlatform : listing.isPayOnPlatform();
+            if (com.hustleup.marketplace.payments.service.PayoutGate.takesPayment(listing.getListingType(), nextPrice, nextPayOnPlatform)
+                    && !com.hustleup.marketplace.payments.service.PayoutGate.takesPayment(listing.getListingType(), listing.getPrice(), listing.isPayOnPlatform())) {
+                payoutGate.requireForListing(seller.getId(), listing.getListingType(), nextPrice, nextPayOnPlatform);
+            }
+        }
         if (title != null) listing.setTitle(title);
         if (description != null) listing.setDescription(description);
         if (price != null) listing.setPrice(price);
@@ -519,18 +535,45 @@ public class ListingService {
         return new SellerCard(name, premium, avatar, verified, avg, reviews, sellerSafety.suspended(sellerId));
     }
 
-    /**
-     * Enriches a whole list while sharing seller lookups. A browse page shows many listings
-     * from few sellers; looking each seller up once instead of once per card cut the queries
-     * on a page from ~6 per listing to ~6 per seller.
-     */
+    /** Load seller details, ratings and safety in batches rather than several queries per seller. */
+    private Map<UUID, SellerCard> sellerCards(Collection<Listing> listings) {
+        List<UUID> ids = listings.stream().map(Listing::getSellerId).filter(Objects::nonNull).distinct().toList();
+        Map<UUID, SellerCard> cards = new HashMap<>();
+        // Bound the IN clauses so collections with many sellers work on all supported databases.
+        for (int start = 0; start < ids.size(); start += 500) {
+            List<UUID> batch = ids.subList(start, Math.min(start + 500, ids.size()));
+            try {
+                Map<UUID, User> users = new HashMap<>();
+                userRepository.findAllById(batch).forEach(user -> users.put(user.getId(), user));
+                Map<UUID, Object[]> ratings = new HashMap<>();
+                for (Object[] row : reviewRepository.ratingTotalsForUsers(batch)) ratings.put((UUID) row[0], row);
+                Set<UUID> premium = premiumAccess.premiumAmong(batch);
+                Set<UUID> suspended = sellerSafety.suspendedAmong(batch);
+                for (UUID id : batch) {
+                    User user = users.get(id);
+                    Object[] rating = ratings.get(id);
+                    String avatar = user != null && user.getAvatarUrl() != null
+                            ? fileStorageService.refreshUrl(user.getAvatarUrl()) : null;
+                    cards.put(id, new SellerCard(user == null ? null : user.displayName(),
+                            user != null && premium.contains(id), avatar, user != null && user.isIdVerified(),
+                            rating == null || rating[1] == null ? 0.0 : ((Number) rating[1]).doubleValue(),
+                            rating == null ? 0 : ((Number) rating[2]).intValue(), suspended.contains(id)));
+                }
+            } catch (Exception batchFailure) {
+                // Preserve the existing per-seller fallback, including its safety checks.
+                for (UUID id : batch) cards.put(id, sellerCard(id));
+            }
+        }
+        return cards;
+    }
+
     private List<ListingDto> enrichAll(java.util.Collection<Listing> listings) {
         return enrichAll(listings, true);
     }
 
     /** {@code hideSuspended=false} for a seller's own list, which they still see while suspended. */
     private List<ListingDto> enrichAll(java.util.Collection<Listing> listings, boolean hideSuspended) {
-        java.util.Map<java.util.UUID, SellerCard> sellers = new java.util.HashMap<>();
+        Map<UUID, SellerCard> sellers = sellerCards(listings);
         return listings.stream()
                 .filter(l -> !(sellers.computeIfAbsent(l.getSellerId(), this::sellerCard).suspended() && hideSuspended))
                 .map(l -> enrichDto(l, sellers.get(l.getSellerId())))
@@ -591,12 +634,12 @@ public class ListingService {
     }
 
     public List<ListingDto> getRecommended() {
-        String email;
-        try {
-            email = SecurityContextHolder.getContext().getAuthentication().getName();
-        } catch (Exception e) {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
             return getAll(null, null, null, null, null);
         }
+        String email = authentication.getName();
 
         User viewer = userRepository.findByEmail(email).orElse(null);
         if (viewer == null) return getAll(null, null, null, null, null);
@@ -621,12 +664,12 @@ public class ListingService {
 
         record Scored(Listing listing, double score) {}
 
-        java.util.Map<java.util.UUID, SellerCard> sellers = new java.util.HashMap<>();
+        Map<UUID, SellerCard> sellers = sellerCards(active);
         List<ListingDto> result = active.stream()
                 .filter(l -> !sellers.computeIfAbsent(l.getSellerId(), this::sellerCard).suspended())
                 .map(l -> {
                     double rec  = listingRecency(l, nowMs);
-                    double qual = listingQuality(l);
+                    double qual = listingQuality(sellers.get(l.getSellerId()));
                     double fol  = followingIds.contains(l.getSellerId().toString()) ? 60.0 : 0.0;
                     double loc  = (!city.isEmpty() && city.equals(
                             l.getLocationCity() != null ? l.getLocationCity().trim().toLowerCase() : ""))
@@ -646,14 +689,8 @@ public class ListingService {
         return 80.0 * Math.exp(-0.09 * ageDays);
     }
 
-    private double listingQuality(Listing l) {
-        try {
-            Double avg = reviewRepository.averageRatingForUser(l.getSellerId());
-            long cnt   = reviewRepository.countByReviewedId(l.getSellerId());
-            if (avg == null || cnt == 0) return 0.0;
-            return Math.min(avg * cnt * 1.5, 45.0);
-        } catch (Exception e) {
-            return 0.0;
-        }
+    private double listingQuality(SellerCard seller) {
+        if (seller == null || seller.reviewCount() == 0) return 0.0;
+        return Math.min(seller.avgRating() * seller.reviewCount() * 1.5, 45.0);
     }
 }

@@ -53,3 +53,11 @@ export function addCartItem(items, item) {
     ? items.map(row => cartKey(row) === key ? { ...row, quantity: Math.min(99, row.quantity + 1) } : row)
     : [...items, { ...item, quantity: 1 }];
 }
+
+
+/** The API refuses paid listings until payouts are set up; it says so with this code. */
+export const needsPayouts = (error) => {
+  const data = error?.response?.data;
+  const text = typeof data === 'string' ? data : data?.error || data?.message || '';
+  return String(text).includes('PAYOUTS_REQUIRED');
+};
