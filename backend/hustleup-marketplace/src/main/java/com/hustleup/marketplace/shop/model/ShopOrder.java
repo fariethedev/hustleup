@@ -190,6 +190,11 @@ public class ShopOrder {
     /** Goods plus postage — what the buyer actually pays. */
     public BigDecimal grandTotal() {
         return (totalPrice != null ? totalPrice : BigDecimal.ZERO)
-                .add(getFulfilment().shippingPriceOrZero());
+                .add(getFulfilment().shippingPriceOrZero())
+                .add(buyerFee != null ? buyerFee : BigDecimal.ZERO);
     }
+
+    /** This order's share of the buyer protection fee at checkout; null before it existed. */
+    @Column(name = "buyer_fee", precision = 12, scale = 2)
+    private BigDecimal buyerFee;
 }

@@ -61,7 +61,7 @@ public class SuspensionRecoveryService {
                             throw new IllegalStateException("Payout transfer reference missing");
                         if (b.getTransferId() != null) stripe.recoverTransfer(b.getTransferId());
                         requirePayment(b.getPaymentIntentId(), b.getAgreedPrice());
-                        stripe.refundPayment(b.getPaymentIntentId(), b.getAgreedPrice().add(b.getFulfilment().shippingPriceOrZero()), b.getId());
+                        stripe.refundPayment(b.getPaymentIntentId(), b.buyerPaidTotal(), b.getId());
                     } catch (Exception e) { throw new IllegalStateException("Refund pending", e); }
                     b.setPaymentStatus("REFUNDED"); b.setStatus(BookingStatus.CANCELLED);
                     b.setCancelReason("Seller suspended: order refunded"); tickets.voidForBooking(b.getId());

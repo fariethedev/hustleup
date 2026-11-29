@@ -985,7 +985,7 @@ public class BookingService {
         if ("PAID".equals(booking.getPaymentStatus()) && booking.getPaymentIntentId() != null) {
             try {
                 stripeConnectService.refundPayment(booking.getPaymentIntentId(),
-                        booking.getAgreedPrice() == null ? null : booking.getAgreedPrice().add(booking.getFulfilment().shippingPriceOrZero()),
+                        booking.getAgreedPrice() == null ? null : booking.buyerPaidTotal(),
                         booking.getId());
                 booking.setPaymentStatus("REFUNDED");
             } catch (StripeException e) {

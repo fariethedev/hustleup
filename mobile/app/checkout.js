@@ -10,6 +10,7 @@ import * as Haptics from 'expo-haptics';
 import { useCart } from '../src/store/CartProvider';
 import { bookingsApi, shopsApi } from '../src/api/client';
 import { cartKey, checkoutPrompts, errorMessage, money } from '../src/utils/marketplace';
+import { buyerFee } from '../src/utils/buyerFee';
 import { stripeUrl } from '../src/utils/secureLinks';
 import { mediaUrl } from '../src/utils/media';
 import { usePalette, BackButton } from '../src/components/native/Kit';
@@ -68,6 +69,8 @@ export default function CheckoutScreen() {
   const currency = rows[0]?.currency || 'PLN';
   const subtotal = rows.reduce((t, r) => t + Number(r.price) * r.quantity, 0);
   const delivery = rows.reduce((t, r) => t + Number(r.shippingPrice || 0), 0);
+  const protection = buyerFee(rows.map(r => Number(r.price) * r.quantity));
+  const total = subtotal + delivery + protection;
   const sellerCount = new Set(rows.map(r => (r.kind === 'product' ? `shop:${r.shopId}` : `seller:${r.sellerId}`))).size;
   const prompts = rows.flatMap(r => checkoutPrompts(r).map(p => [r, p]));
   const wantsAddress = needsAddress(rows);
@@ -279,19 +282,19 @@ export default function CheckoutScreen() {
             <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopWidth: 1, borderTopColor: c.line, gap: 5 }}>
               <Line c={c} label="Items" value={money(subtotal, currency)} />
               <Line c={c} label="Delivery" value={delivery ? money(delivery, currency) : 'Free'} />
-              <Line c={c} label="Buyer fees" value="None" />
+              {protection > 0 && <Line c={c} label="Buyer protection" value={money(protection, currency)} />}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 }}>
                 <Text style={{ color: c.text, fontWeight: '900', fontSize: 17 }}>Total</Text>
-                <Text style={{ color: c.text, fontWeight: '900', fontSize: 17 }}>{money(subtotal + delivery, currency)}</Text>
+                <Text style={{ color: c.text, fontWeight: '900', fontSize: 17 }}>{money(total, currency)}</Text>
               </View>
               <TouchableOpacity accessibilityRole="button" disabled={busy || verifying} onPress={pay}
                 style={{ marginTop: 6, minHeight: 56, borderRadius: 28, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || verifying ? 0.6 : 1 }}>
                 {busy ? <ActivityIndicator color="#151A00" /> : <>
                   <Feather name="lock" size={16} color="#151A00" />
-                  <Text style={{ color: '#151A00', fontWeight: '900', fontSize: 16 }}>{inFlight ? 'Continue payment' : `Pay ${money(subtotal + delivery, currency)}`}</Text>
+                  <Text style={{ color: '#151A00', fontWeight: '900', fontSize: 16 }}>{inFlight ? 'Continue payment' : `Pay ${money(total, currency)}`}</Text>
                 </>}
               </TouchableOpacity>
-              <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center' }}>Buyer protection: sellers are paid only after you confirm delivery.</Text>
+              <Text style={{ color: c.muted, fontSize: 10, textAlign: 'center' }}>Buyer protection (5% + 1 zł): your money is held until you confirm your order arrived, and you can report a problem.</Text>
             </View>
           </>
         )}

@@ -71,6 +71,10 @@ public class StripeConnectService {
     private final com.hustleup.marketplace.safety.SellerSafetyService sellerSafety;
     private final com.hustleup.marketplace.safety.PaymentDisputeRepository disputes;
 
+    /** Optional so tests that build this service by hand keep working: no fee without it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private BuyerProtectionFee buyerProtection;
+
     @Value("${app.stripe.secret-key}")
     private String secretKey;
 
@@ -233,6 +237,9 @@ public class StripeConnectService {
         addShippingLineItem(params, booking.getCurrency(),
                 booking.getFulfilment().shippingPriceOrZero(),
                 booking.getFulfilment().methodOrDefault());
+        java.util.List<BigDecimal> fees = feesFor(java.util.List.of(booking.getAgreedPrice()));
+        booking.setBuyerFee(fees.get(0));
+        addBuyerProtectionLine(params, booking.getCurrency(), fees);
 
         Session session = Session.create(params.build());
         // For a payment-mode Checkout Session, Stripe creates the underlying PaymentIntent
@@ -325,6 +332,9 @@ public class StripeConnectService {
                         .map(b -> b.getFulfilment().shippingPriceOrZero())
                         .reduce(BigDecimal.ZERO, BigDecimal::add),
                 null);
+        java.util.List<BigDecimal> cartFees = feesFor(bookings.stream().map(Booking::getAgreedPrice).toList());
+        for (int i = 0; i < bookings.size(); i++) bookings.get(i).setBuyerFee(cartFees.get(i));
+        addBuyerProtectionLine(params, currency, cartFees);
 
         Session session = Session.create(params.build());
         return new CheckoutResult(session.getUrl(), session.getPaymentIntent());
@@ -399,6 +409,9 @@ public class StripeConnectService {
                         .map(o -> o.getFulfilment().shippingPriceOrZero())
                         .reduce(BigDecimal.ZERO, BigDecimal::add),
                 orders.size() == 1 ? orders.get(0).getFulfilment().methodOrDefault() : null);
+        java.util.List<BigDecimal> shopFees = feesFor(orders.stream().map(o -> o.getTotalPrice()).toList());
+        for (int i = 0; i < orders.size(); i++) orders.get(i).setBuyerFee(shopFees.get(i));
+        addBuyerProtectionLine(params, currency, shopFees);
 
         Session session = Session.create(params.build());
         return new CheckoutResult(session.getUrl(), session.getPaymentIntent());
@@ -464,9 +477,43 @@ public class StripeConnectService {
             shipping = shipping.add(o.getFulfilment().shippingPriceOrZero());
         }
         addShippingLineItem(params, currency, shipping, null);
+        java.util.List<BigDecimal> goods = new java.util.ArrayList<>();
+        bookings.forEach(b -> goods.add(b.getAgreedPrice()));
+        orders.forEach(o -> goods.add(o.getTotalPrice()));
+        java.util.List<BigDecimal> unifiedFees = feesFor(goods);
+        for (int i = 0; i < bookings.size(); i++) bookings.get(i).setBuyerFee(unifiedFees.get(i));
+        for (int i = 0; i < orders.size(); i++) orders.get(i).setBuyerFee(unifiedFees.get(bookings.size() + i));
+        addBuyerProtectionLine(params, currency, unifiedFees);
 
         Session session = Session.create(params.build());
         return new CheckoutResult(session.getUrl(), session.getPaymentIntent());
+    }
+
+    /** Each item's share of the buyer protection fee, or zeros when the fee is not configured. */
+    private java.util.List<BigDecimal> feesFor(java.util.List<BigDecimal> goodsTotals) {
+        if (buyerProtection == null) return goodsTotals.stream().map(g -> BigDecimal.ZERO).toList();
+        return buyerProtection.allocate(goodsTotals);
+    }
+
+    /**
+     * The buyer protection fee as its own line, so the buyer sees on Stripe's page exactly
+     * what it costs. The seller is paid from the goods price only, so the fee stays with
+     * the platform without any change to the transfers.
+     */
+    private void addBuyerProtectionLine(SessionCreateParams.Builder params, String currency, java.util.List<BigDecimal> shares) {
+        BigDecimal total = BuyerProtectionFee.sum(shares);
+        if (total.signum() <= 0) return;
+        params.addLineItem(SessionCreateParams.LineItem.builder()
+                .setQuantity(1L)
+                .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                        .setCurrency(currency.toLowerCase())
+                        .setUnitAmount(toMinorUnits(total))
+                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                .setName(BuyerProtectionFee.LABEL)
+                                .setDescription("Your money is held until you confirm your order arrived.")
+                                .build())
+                        .build())
+                .build());
     }
 
     /** A line whose stored figure is the line total; Stripe wants the unit price. */

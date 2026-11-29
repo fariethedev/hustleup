@@ -78,6 +78,11 @@ app:
     # Platform's cut of each completed booking, as a percentage (e.g. 3 = 3%). The seller
     # receives agreedPrice minus this fee when a booking is marked COMPLETED.
     platform-fee-percent: ${STRIPE_PLATFORM_FEE_PERCENT:3}
+  # Paid by the buyer on top of the price for in-app payments: a percentage of the goods
+  # plus a fixed amount once per payment. Covers card processing. Set the percent to 0 to turn it off.
+  buyer-fee:
+    percent: ${BUYER_FEE_PERCENT:5}
+    fixed: ${BUYER_FEE_FIXED:1.00}
 
   # ── Storefront payouts ────────────────────────────────────────────────────
   # Money is held on the platform balance from checkout until the sale is settled, so a

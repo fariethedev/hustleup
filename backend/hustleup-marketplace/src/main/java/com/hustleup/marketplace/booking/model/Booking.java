@@ -204,6 +204,17 @@ public class Booking {
     @Builder.Default
     private String paymentMethod = "IN_APP";
 
+    /** This booking's share of the buyer protection fee at checkout; null before it existed. */
+    @Column(name = "buyer_fee", precision = 12, scale = 2)
+    private java.math.BigDecimal buyerFee;
+
+    /** Everything the buyer paid for this booking: goods, postage and buyer protection. */
+    public java.math.BigDecimal buyerPaidTotal() {
+        return (agreedPrice != null ? agreedPrice : java.math.BigDecimal.ZERO)
+                .add(getFulfilment().shippingPriceOrZero())
+                .add(buyerFee != null ? buyerFee : java.math.BigDecimal.ZERO);
+    }
+
     // --- Delivery ---
     // How this order physically reaches the buyer, and where it has got to. Copied from the
     // listing's shipping choice when the booking is created, then owned by the seller's

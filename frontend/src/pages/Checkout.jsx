@@ -6,6 +6,7 @@ import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtS
 import { selectCartItems, removeFromCart, isStorefrontItem } from '../store/cartSlice';
 import { bookingsApi, stripeHostedUrl } from '../api/client';
 import { formatPrice } from '../utils/constants';
+import { buyerFee } from '../utils/buyerFee';
 import SmartImage from '../components/SmartImage';
 import { ApplePayMark, PayPalMark, VisaMark, MastercardMark } from '../components/PaymentBrands';
 
@@ -53,7 +54,8 @@ export default function Checkout() {
   // item in the basket rather than per unit — the same arithmetic the server does when it
   // builds the Stripe session, so this page cannot promise a total the charge contradicts.
   const shipping = bookableItems.reduce((acc, i) => acc + (Number(i.shippingPrice) || 0), 0);
-  const total = subtotal + shipping;
+  const protection = buyerFee(bookableItems.map((i) => i.price * i.quantity));
+  const total = subtotal + shipping + protection;
 
   const [customer, setCustomer] = useState({ fullName: '', email: '', phone: '', address: '' });
   // Answers to the sellers' own checkout questions, keyed listingId -> prompt -> answer.
@@ -408,10 +410,12 @@ export default function Checkout() {
                     {shipping > 0 ? formatPrice(shipping, currency) : 'Free'}
 </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-400">Fees</span>
-                  <span className="text-[#CDFF00] font-bold">Included</span>
-                </div>
+                {protection > 0 && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-gray-400" title="Your money is held until you confirm your order arrived, and you can report a problem.">Buyer protection</span>
+                    <span className="text-white font-bold">{formatPrice(protection, currency)}</span>
+                  </div>
+                )}
                 {/* The "Paying with" row went with the picker — it named a choice that was
                     never sent to Stripe and could not be honoured. */}
                 <div className="flex items-center justify-between pt-2.5 border-t border-white/5">
@@ -420,6 +424,7 @@ export default function Checkout() {
                 </div>
                 <p className="text-[10px] text-gray-500 leading-relaxed">
                   This is the final amount. Nothing is added at the next step.
+                  {protection > 0 && ' Buyer protection (5% + 1 zł) holds your money until you confirm your order arrived, and lets you report a problem.'}
                 </p>
               </div>
 

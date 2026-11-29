@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useCart } from '../src/store/CartProvider';
 import { listingsApi } from '../src/api/client';
 import { cartKey, money } from '../src/utils/marketplace';
+import { buyerFee } from '../src/utils/buyerFee';
 import { discoveryCartItem } from '../src/utils/discovery';
 import { mediaUrl } from '../src/utils/media';
 import { usePalette, BackButton } from '../src/components/native/Kit';
@@ -68,6 +69,7 @@ export default function CartScreen() {
   const single = currencies.length === 1 ? currencies[0] : null;
   const subtotal = items.reduce((t, item) => t + Number(item.price) * item.quantity, 0);
   const delivery = items.reduce((t, item) => t + Number(item.shippingPrice || 0), 0);
+  const protection = buyerFee(items.map(item => Number(item.price) * item.quantity));
   const inProgress = Object.keys(sessions).length > 0;
   const inCartKeys = new Set(items.map(cartKey));
   const ideas = suggestions.filter(l => !inCartKeys.has(cartKey(discoveryCartItem(l))));
@@ -198,8 +200,9 @@ export default function CartScreen() {
                 <Text style={{ color: c.text, fontSize: 15, fontWeight: '800', marginBottom: 2 }}>Order summary</Text>
                 <Row c={c} label={`Items (${count})`} value={money(subtotal, single)} />
                 <Row c={c} label="Delivery" value={delivery ? money(delivery, single) : 'Free'} />
+                {protection > 0 && <Row c={c} label="Buyer protection" value={money(protection, single)} />}
                 <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />
-                <Row c={c} label="Total" value={money(subtotal + delivery, single)} strong />
+                <Row c={c} label="Total" value={money(subtotal + delivery + protection, single)} strong />
               </View>
             )}
             {!single && <Text style={{ marginHorizontal: 16, color: c.muted, fontSize: 13 }}>Prices are in {currencies.join(' and ')}, so you pay once per currency at checkout.</Text>}
@@ -210,8 +213,8 @@ export default function CartScreen() {
 
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line }}>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: c.muted, fontSize: 12 }}>{single ? (delivery ? 'Total incl. delivery' : 'Total · free delivery') : 'Multiple currencies'}</Text>
-              <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }} numberOfLines={1}>{single ? money(subtotal + delivery, single) : `${count} items`}</Text>
+              <Text style={{ color: c.muted, fontSize: 12 }}>{single ? 'Total' : 'Multiple currencies'}</Text>
+              <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }} numberOfLines={1}>{single ? money(subtotal + delivery + protection, single) : `${count} items`}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Checkout, ${count} items`} onPress={() => router.push('/checkout')}
               style={({ pressed }) => ({ height: 52, paddingHorizontal: 26, borderRadius: 26, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.88 : 1 })}>

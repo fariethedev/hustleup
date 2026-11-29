@@ -63,6 +63,7 @@ public class BookingDto {
     // reconciliation details and are deliberately not exposed to the client.
     private String paymentStatus; // PENDING / AWAITING_PAYMENT / PAID / TRANSFERRED / REFUNDED / FAILED
     private String paymentMethod; // IN_APP | AFTER | CASH
+    private BigDecimal buyerFee;      // buyer protection paid on top, null when none
 
     /**
      * Delivery: how this is being sent, what postage cost, and where it has got to.
@@ -138,6 +139,7 @@ public class BookingDto {
                 .ticketTier(booking.getTicketTier())
                 .paymentStatus(booking.getPaymentStatus())
                 .paymentMethod(booking.getPaymentMethod())
+                .buyerFee(booking.getBuyerFee())
                 // getFulfilment() rather than the field: Hibernate hands back a null
                 // embeddable for bookings predating the delivery columns, and the tracker
                 // needs an object to read a (null) status off rather than a null.

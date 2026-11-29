@@ -340,7 +340,7 @@ public class ProtectionClaimService {
             if ("TRANSFERRED".equals(booking.getPaymentStatus()))
                 recoverTransfer(booking.getTransferId());
             attemptRefund(booking.getPaymentIntentId(), claim.getOrderId(),
-                    booking.getAgreedPrice() == null ? null : booking.getAgreedPrice().add(booking.getFulfilment().shippingPriceOrZero()));
+                    booking.getAgreedPrice() == null ? null : booking.buyerPaidTotal());
             booking.setPaymentStatus("REFUNDED");
             booking.setStatus(com.hustleup.marketplace.booking.model.BookingStatus.CANCELLED);
             booking.setCancelReason("Refunded after a buyer protection claim");
