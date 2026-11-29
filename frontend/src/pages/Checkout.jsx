@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useDispatch, useSelector } from 'react-redux';
-import { MoveLeft, MoveRight, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer } from 'lucide-react';
+import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer } from 'lucide-react';
 import { selectCartItems, removeFromCart, isStorefrontItem, shopItemCheckoutPath } from '../store/cartSlice';
 import { bookingsApi, stripeHostedUrl } from '../api/client';
 import { formatPrice } from '../utils/constants';
@@ -93,7 +93,7 @@ export default function Checkout() {
           <h2 className="text-2xl font-black text-white tracking-tight">Your cart is empty</h2>
           <Link to="/explore" className="px-8 py-3 rounded-2xl bg-[#CDFF00] text-black font-black text-sm tracking-widest inline-block">
             Browse Listings
-          </Link>
+</Link>
         </div>
       </div>
     );
@@ -198,7 +198,7 @@ export default function Checkout() {
           className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white transition-colors mb-4"
         >
           <MoveLeft className="w-3.5 h-3.5" /> Back to Explore
-        </Link>
+</Link>
 
         <Motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
           {/* ── Header. The two-step rail replaces the old numbered sections: payment is a
@@ -210,12 +210,12 @@ export default function Checkout() {
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#CDFF00] text-black">
                 <span className="w-4 h-4 rounded-full bg-black/20 flex items-center justify-center text-[9px]">1</span>
                 Your details
-              </span>
+</span>
               <span className="w-4 sm:w-6 h-px bg-white/20" />
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-400">
                 <span className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-[9px]">2</span>
                 Pay on Stripe
-              </span>
+</span>
             </div>
           </div>
 
@@ -231,7 +231,7 @@ export default function Checkout() {
             <div className="mb-4 p-3 rounded-xl border border-[#CDFF00]/30 bg-[#CDFF00]/[0.07] text-[11px] leading-relaxed">
               <span className="font-black tracking-widest text-[#CDFF00]">
                 {shopItems.length} storefront {shopItems.length === 1 ? 'item' : 'items'} not included
-              </span>
+</span>
               <p className="text-gray-400 mt-1">
                 {shopItems.map((i) => i.title).join(', ')} — {shopItems.length === 1 ? 'this is' : 'these are'} sold
                 through {shopItems.length === 1 ? 'its' : 'their'} shop page and {shopItems.length === 1 ? 'is' : 'are'} paid
@@ -243,7 +243,7 @@ export default function Checkout() {
                   <Link key={item.listingId} to={shopItemCheckoutPath(item)} state={{ quantity: item.quantity }}
                     className="block font-bold text-[#CDFF00] underline">
                     Checkout {item.title} × {item.quantity}
-                  </Link>
+</Link>
                 ))}
               </div>
             </div>
@@ -341,7 +341,7 @@ export default function Checkout() {
                 <div className="flex items-start gap-3">
                   <span className="w-9 h-9 rounded-xl bg-[#CDFF00]/10 border border-[#CDFF00]/25 flex items-center justify-center shrink-0">
                     <WalletCards className="w-4 h-4 text-[#CDFF00]" />
-                  </span>
+</span>
                   <div className="min-w-0">
                     <h2 className="text-xs font-black text-white tracking-widest">Payment</h2>
                     <p className="text-[11px] text-gray-400 mt-1.5 leading-relaxed">
@@ -379,7 +379,7 @@ export default function Checkout() {
                 <h2 className="text-xs font-black text-white tracking-widest">Order summary</h2>
                 <span className="text-[10px] font-bold text-gray-500">
                   {bookableItems.length} item{bookableItems.length === 1 ? '' : 's'}
-                </span>
+</span>
               </div>
 
               <div className="space-y-2 mb-4 max-h-[220px] overflow-y-auto scrollbar-hide pr-0.5">
@@ -425,7 +425,7 @@ export default function Checkout() {
                   <span className="text-gray-400">Delivery</span>
                   <span className={shipping > 0 ? 'text-white font-bold' : 'text-[#CDFF00] font-bold'}>
                     {shipping > 0 ? formatPrice(shipping, currency) : 'Free'}
-                  </span>
+</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-400">Fees</span>
@@ -462,9 +462,9 @@ export default function Checkout() {
                     Taking you to Stripe…
                   </>
                 ) : (
-                  <>Continue to payment <MoveRight className="w-3.5 h-3.5" /></>
+                  <>Continue to payment</>
                 )}
-              </button>
+</button>
 
               <div className="mt-3 flex items-center justify-center gap-1.5 text-[10px] font-bold text-gray-500">
                 <LockKeyhole className="w-3 h-3" /> Encrypted checkout powered by Stripe

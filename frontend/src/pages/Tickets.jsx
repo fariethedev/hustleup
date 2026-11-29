@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../store/authSlice';
 import { ticketsApi } from '../api/client';
 import { formatPrice } from '../utils/constants';
-import { TicketCheck, Navigation, CalendarRange, BadgeCheck, OctagonX, MoveRight } from 'lucide-react';
+import { TicketCheck, Navigation, CalendarRange, BadgeCheck, OctagonX } from 'lucide-react';
 import SmartImage from '../components/SmartImage';
 import HeroBrief from '../components/HeroBrief';
 import { uploadUrl } from '../config';
@@ -68,8 +68,8 @@ export default function Tickets() {
               to="/explore?type=EVENT"
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#CDFF00] text-black font-black tracking-widest text-[9px] hover:scale-105 transition-all"
             >
-              Find an event <MoveRight className="w-3.5 h-3.5" />
-            </Link>
+              Find an event
+</Link>
           </div>
         ) : (
           <div className="space-y-8">
@@ -149,18 +149,18 @@ function TicketRow({ ticket, index, muted = false }) {
               {startsAt
                 ? `${startsAt.toLocaleDateString()} · ${startsAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
                 : 'Date TBC'}
-            </span>
+</span>
             {(ticket.eventVenue || ticket.eventCity) && (
               <span className="flex items-center gap-1 truncate">
                 <Navigation className="w-3 h-3 text-[#CDFF00]" /> {ticket.eventVenue || ticket.eventCity}
-              </span>
+</span>
             )}
             {ticket.pricePaid != null && (
               <span className="text-gray-400">{formatPrice(ticket.pricePaid, ticket.currency)}</span>
             )}
           </div>
         </div>
-      </Link>
+</Link>
     </motion.div>
   );
 }
@@ -177,6 +177,6 @@ export function TicketStatusChip({ status }) {
   return (
     <span className={`shrink-0 flex items-center gap-1 px-2 py-1 rounded-md text-[8px] font-black tracking-widest ${className}`}>
       <Icon className="w-2.5 h-2.5" /> {label}
-    </span>
+</span>
   );
 }

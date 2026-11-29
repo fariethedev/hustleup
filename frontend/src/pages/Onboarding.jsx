@@ -8,7 +8,7 @@ import { LISTING_TYPES, POLISH_CITIES } from '../utils/constants';
 import { invalidateShops } from '../hooks/useShops';
 import { useSellerAccess } from '../hooks/useSellerAccess';
 import SellerUpgrade from '../components/SellerUpgrade';
-import { Aperture, CircleCheck, MoveRight, MoveLeft, Building2, Navigation, WandSparkles, CircleX } from 'lucide-react';
+import { Aperture, CircleCheck, MoveLeft, Building2, Navigation, WandSparkles, CircleX } from 'lucide-react';
 
 /**
  * Seller shop-setup, shown right after registering (and reachable again from the
@@ -191,7 +191,7 @@ export default function Onboarding() {
       <div className="mb-8">
         <span className="text-[10px] font-black tracking-[0.35em] text-[#CDFF00] mb-2 block">
           Welcome, seller
-        </span>
+</span>
         <h1 className="text-2xl sm:text-3xl font-black text-white mb-1.5">Set up your shop</h1>
         <p className="text-sm text-gray-400">
           Three quick steps. You can change any of it later from your dashboard.
@@ -288,7 +288,7 @@ export default function Onboarding() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
           <span className="absolute top-2.5 left-3 text-[9px] font-black tracking-[0.2em] text-white/60">
             Preview
-          </span>
+</span>
         </div>
 
         <div className="px-4 py-3.5 flex items-center gap-3">
@@ -345,7 +345,7 @@ export default function Onboarding() {
                       <p className="text-[11px] text-gray-500">This is the only thing you have to fill in.</p>
                       <span className={`text-[11px] tabular-nums ${shopName.length > 70 ? 'text-amber-400' : 'text-gray-600'}`}>
                         {shopName.length}/80
-                      </span>
+</span>
                     </div>
                   </motion.div>
 
@@ -397,7 +397,7 @@ export default function Onboarding() {
                         <span className="text-xs font-bold tracking-widest">Upload a banner</span>
                         <span className="text-[10px] text-gray-600 normal-case tracking-normal font-medium">
                           Wide images look best — around 1200×400
-                        </span>
+</span>
                       </motion.span>
                     )}
                     <input ref={bannerInputRef} type="file" accept="image/*" hidden onChange={handleBanner} />
@@ -485,7 +485,6 @@ export default function Onboarding() {
                   </AnimatePresence>
                 </motion.div>
               )}
-
             </motion.div>
           </motion.div>
         </AnimatePresence>
@@ -501,14 +500,14 @@ export default function Onboarding() {
             className="text-sm font-semibold text-gray-500 hover:text-white transition-colors"
           >
             Skip for now
-          </button>
+</button>
         ) : (
           <button
             onClick={() => go(-1)}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gray-400 hover:text-white transition-colors"
           >
             <MoveLeft className="w-4 h-4" /> Back
-          </button>
+</button>
         )}
 
         <motion.button
@@ -525,7 +524,7 @@ export default function Onboarding() {
           ) : isLast ? (
             <>Create my shop <WandSparkles className="w-4 h-4" /></>
           ) : (
-            <>Continue <MoveRight className="w-4 h-4" /></>
+            <>Continue</>
           )}
         </motion.button>
       </div>

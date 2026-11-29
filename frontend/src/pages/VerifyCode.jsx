@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MailOpen, Loader, MoveRight, Undo, BadgeCheck } from 'lucide-react';
+import { MailOpen, Loader, Undo, BadgeCheck } from 'lucide-react';
 import { authApi, dispatchToast } from '../api/client';
 import { useDispatch, useSelector } from 'react-redux';
 import { sessionRestored, selectIsAuthenticated, selectUser } from '../store/authSlice';
@@ -191,7 +191,7 @@ export default function VerifyCode() {
               {submitting && (
                 <span className="inline-flex items-center gap-2 text-xs text-gray-400 font-bold">
                   <Loader className="w-3.5 h-3.5 animate-spin" /> Checking…
-                </span>
+</span>
               )}
               {error && !submitting && (
                 <span className="text-xs text-red-400 font-bold">{error}</span>
@@ -203,8 +203,8 @@ export default function VerifyCode() {
               disabled={code.length !== LENGTH || submitting}
               className="w-full py-3.5 rounded-2xl bg-[#CDFF00] text-black font-black text-xs tracking-widest flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 active:scale-95 transition-all"
             >
-              Confirm email <MoveRight className="w-4 h-4" />
-            </button>
+              Confirm email
+</button>
 
             {/* "Skip for now" used to sit here, linking to /dashboard. It was never a real
                 escape hatch — registration withholds the session until the address is
@@ -224,7 +224,7 @@ export default function VerifyCode() {
               >
                 <Undo className="w-3.5 h-3.5" />
                 {cooldown > 0 ? `Resend in ${cooldown}s` : 'Send a new code'}
-              </button>
+</button>
             </div>
           </>
         )}

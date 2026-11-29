@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Store, MoveRight, ShieldCheck } from 'lucide-react';
+import { Check, Store, ShieldCheck } from 'lucide-react';
 import { subscriptionsApi } from '../api/client';
 import { isAllAccessActive, isPremiumActive } from '../utils/premium';
 
@@ -52,7 +52,7 @@ export default function SellerUpgrade({ title = 'Choose your plan', blurb = 'Sta
           {tier.excluded && <p className="text-xs text-gray-500 mb-5">{tier.excluded}</p>}
           <button disabled={!!busy || tier.id === 'FREE'} onClick={() => start(tier.id)} className={`rounded-xl py-3 px-3 font-bold text-sm disabled:opacity-50 ${tier.featured ? 'bg-[#CDFF00] text-black' : 'bg-white/10 text-white'}`}>
             {busy === tier.id ? 'Opening secure checkout…' : tier.id === 'FREE' ? selected ? 'Your current plan' : 'Free when your plan expires' : selected ? `Extend ${tier.name}` : `Choose ${tier.name}`}
-          </button>
+</button>
         </article>;
       })}
     </div>}
@@ -62,5 +62,5 @@ export default function SellerUpgrade({ title = 'Choose your plan', blurb = 'Sta
 }
 
 export function SellerUpgradeButton({ onClick, label = 'Start selling' }) {
-  return <button onClick={onClick} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#CDFF00] text-black font-bold text-sm"><Store size={16} />{label}<MoveRight size={16} /></button>;
+  return <button onClick={onClick} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#CDFF00] text-black font-bold text-sm"><Store size={16} />{label}</button>;
 }

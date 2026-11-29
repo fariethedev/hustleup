@@ -8,7 +8,7 @@ import { LISTING_TYPES, CURRENCIES, POLISH_CITIES, formatPrice } from '../utils/
 import { SHIPPING_METHODS, defaultMethodFor, getMethod } from '../utils/shipping';
 import { useSellerAccess } from '../hooks/useSellerAccess';
 import SellerUpgrade from '../components/SellerUpgrade';
-import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveRight, MoveLeft, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2 } from 'lucide-react';
+import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveLeft, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2 } from 'lucide-react';
 import { isVideoUrl } from '../utils/media';
 import ImageCropper from '../components/ImageCropper';
 import UploadPreview from '../components/UploadPreview';
@@ -349,13 +349,13 @@ export default function CreateListing() {
                         )}
                       </AnimatePresence>
                     </Motion.span>
-                  </span>
+</span>
                   <span className={`text-[11px] font-black tracking-widest truncate hidden sm:block ${
                     active ? 'text-white' : 'text-gray-500'
                   }`}>
                     {STEP_META[n].label}
-                  </span>
-                </button>
+</span>
+</button>
                 {n < 3 && (
                   <div className="flex-1 h-0.5 rounded-full bg-white/10 overflow-hidden">
                     <Motion.div
@@ -478,7 +478,6 @@ export default function CreateListing() {
                   placeholder="Describe your offer in detail..."
                 />
               </div>
-
             </Motion.div>
           )}
 
@@ -654,7 +653,7 @@ export default function CreateListing() {
                         <span className="relative min-w-0">
                           <span className="block text-[10px] font-black tracking-widest leading-tight">{m.label}</span>
                           <span className="block text-[10px] text-gray-500 font-medium mt-1 leading-snug">{m.hint}</span>
-                        </span>
+</span>
                       </Motion.button>
                     );
                   })}
@@ -681,7 +680,7 @@ export default function CreateListing() {
                       Buyers pay{' '}
                       <span className="text-[#CDFF00] font-black">
                         {formatPrice(Number(form.shippingPrice) || 0, form.currency)}
-                      </span>{' '}
+</span>{' '}
                       on top of the price, charged once per order. It reaches you in full.
                     </p>
                   </div>
@@ -707,7 +706,7 @@ export default function CreateListing() {
                       }`}
                     >
                       {c}
-                    </button>
+</button>
                   ))}
                 </div>
                 <input
@@ -730,7 +729,6 @@ export default function CreateListing() {
                   </p>
                 )}
               </div>
-
             </Motion.div>
           )}
 
@@ -938,7 +936,7 @@ export default function CreateListing() {
                         <span className="block text-[10px] font-black tracking-widest">Send an enquiry</span>
                         <span className="block text-[10px] mt-1 leading-snug opacity-80">
                           Nothing is charged. You accept or decline each request yourself.
-                        </span>
+</span>
                       </Motion.button>
                       <Motion.button
                         type="button"
@@ -953,7 +951,7 @@ export default function CreateListing() {
                         <span className="block text-[10px] font-black tracking-widest">Buyers pay online</span>
                         <span className="block text-[10px] mt-1 leading-snug opacity-80">
                           Rent, deposit and agent fee are charged immediately at booking.
-                        </span>
+</span>
                       </Motion.button>
                     </div>
                   </div>
@@ -990,7 +988,7 @@ export default function CreateListing() {
                     images.length >= TARGET_MEDIA ? 'text-[#CDFF00]' : 'text-gray-600'
                   }`}>
                     {images.length} / {TARGET_MEDIA}
-                  </span>
+</span>
                 </div>
 
                 <Motion.label
@@ -1096,7 +1094,7 @@ export default function CreateListing() {
                     <span className="text-gray-500 font-bold tracking-widest text-[10px]">Starts</span>
                     <span className="text-white font-bold">
                       {form.eventStartsAt ? new Date(form.eventStartsAt).toLocaleString() : 'Not set'}
-                    </span>
+</span>
                   </div>
                 )}
                 {form.listingType === 'LUGGAGE' && (
@@ -1105,13 +1103,13 @@ export default function CreateListing() {
                       <span className="text-gray-500 font-bold tracking-widest text-[10px]">Route</span>
                       <span className="text-white font-bold text-right">
                         {form.city || 'Not set'} → {form.destinationCity || 'Not set'}
-                      </span>
+</span>
                     </div>
                     <div className="flex justify-between items-center text-sm">
                       <span className="text-gray-500 font-bold tracking-widest text-[10px]">Space</span>
                       <span className="text-white font-bold">
                         {form.luggageCapacityKg ? `${form.luggageCapacityKg}kg` : 'No limit set'}
-                      </span>
+</span>
                     </div>
                   </>
                 )}
@@ -1120,17 +1118,16 @@ export default function CreateListing() {
                     <span className="text-gray-500 font-bold tracking-widest text-[10px]">Buyers</span>
                     <span className="text-white font-bold">
                       {form.payOnPlatform ? 'Pay online' : 'Send an enquiry'}
-                    </span>
+</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-bold tracking-widest text-[10px]">Media</span>
                   <span className="text-white font-bold">
                     {images.length > 0 ? `${images.length} uploaded` : 'None — gallery will be filled for you'}
-                  </span>
+</span>
                 </div>
               </div>
-
             </Motion.div>
           )}
           </AnimatePresence>
@@ -1150,7 +1147,7 @@ export default function CreateListing() {
                 className="flex-1 min-h-10 py-2.5 rounded-xl glass bg-black/40 border border-white/10 text-white text-xs font-bold tracking-widest hover:bg-white/5 transition-all flex items-center justify-center gap-2 outline-none disabled:opacity-50"
               >
                 <MoveLeft className="w-4 h-4" /> Back
-              </button>
+</button>
             )}
             <Motion.button
               whileTap={meta.canAdvance && !loading ? { scale: 0.97 } : {}}
@@ -1162,7 +1159,7 @@ export default function CreateListing() {
                 ? <><span className="w-4 h-4 border-2 border-black/25 border-t-black rounded-full animate-spin" /> Publishing…</>
                 : isLast
                   ? 'Publish Listing'
-                  : <>Next <MoveRight className="w-5 h-5" /></>}
+                  : <>Next</>}
             </Motion.button>
           </div>
 
@@ -1267,7 +1264,7 @@ function MediaThumb({ file, isLead, onRemove, onCrop, onMakeCover }) {
       {isVideo && (
         <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[8px] font-black tracking-widest text-white flex items-center gap-1">
           <CirclePlay className="w-2 h-2 fill-white" /> Clip
-        </span>
+</span>
       )}
 
       {/* The first item is the one that shows on browse cards and shares, so it's worth
@@ -1290,7 +1287,7 @@ function MediaThumb({ file, isLead, onRemove, onCrop, onMakeCover }) {
         className="absolute -top-2 -right-2 w-11 h-11 rounded-full bg-black/80 border border-white/15 text-white flex items-center justify-center shadow-lg hover:bg-red-950"
       >
         <CircleX className="w-3 h-3" />
-      </button>
+</button>
     </Motion.div>
   );
 }

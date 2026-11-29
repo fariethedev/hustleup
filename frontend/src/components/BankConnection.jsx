@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { payoutsApi } from '../api/client';
-import { Building2, ShieldCheck, ArrowUpRight } from 'lucide-react';
+import { Building2, ShieldCheck } from 'lucide-react';
 
 const errorMessage = (error) => error.response?.data?.error || error.response?.data?.message
   || error.message || 'Stripe is unavailable. Please try again.';
@@ -89,15 +89,15 @@ export default function BankConnection({ embedded = false }) {
         {(!status?.payoutsEnabled || status?.requirementsDue?.length > 0 || status?.transfersEnabled === false) && <button type="button" onClick={() => connect(false)} disabled={busy || loading || !status}
           className="rounded-xl px-5 py-3 bg-[#CDFF00] text-black font-bold disabled:opacity-50">
           {busy ? 'Opening Stripe…' : status?.connected ? 'Continue setup on Stripe' : 'Connect bank account'}
-        </button>}
+</button>}
         {status?.connected && <button type="button" onClick={() => connect(true)} disabled={busy || loading}
           className="inline-flex items-center gap-2 rounded-xl px-5 py-3 bg-[#CDFF00] text-black font-bold disabled:opacity-50">
-          {busy ? 'Opening Stripe…' : 'Manage bank & view payouts'}<ArrowUpRight size={16} />
-        </button>}
+          {busy ? 'Opening Stripe…' : 'Manage bank & view payouts'}
+</button>}
         <button type="button" onClick={checkStatus} disabled={busy || loading}
           className="rounded-xl px-5 py-3 border border-white/20 text-white disabled:opacity-50">
           Refresh status
-        </button>
+</button>
       </div>
       <div className="grid sm:grid-cols-3 gap-3 mt-8">
         {[

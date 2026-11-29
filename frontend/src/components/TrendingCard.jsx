@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MoveUpRight, Building2, CircleUserRound, Rocket } from 'lucide-react';
+import { Building2, CircleUserRound, Rocket } from 'lucide-react';
 
 export default function TrendingCard({ item, index = 0 }) {
   const { title, subtitle, image, description, link, type } = item;
@@ -38,7 +38,7 @@ export default function TrendingCard({ item, index = 0 }) {
           <span className={`flex items-center gap-2 px-4 py-2 rounded-2xl ${badgeColor} text-[10px] font-black tracking-widest text-white border border-white/10`}>
             <Icon className="w-3.5 h-3.5" />
             {type}
-          </span>
+</span>
         </div>
 
         {/* Content Overlay */}
@@ -56,10 +56,10 @@ export default function TrendingCard({ item, index = 0 }) {
            </div>
            
            <div className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-black font-black text-[10px] tracking-widest opacity-0 group-hover:opacity-100 translate-y-4 group-hover:translate-y-0 transition-all duration-700 delay-100 hover:bg-[#CDFF00]">
-              Explore <MoveUpRight className="w-3.5 h-3.5" />
+              Explore
            </div>
         </div>
-      </Link>
+</Link>
     </motion.div>
   );
 }

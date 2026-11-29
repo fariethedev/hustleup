@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MailWarning, CircleX, MoveRight } from 'lucide-react';
+import { MailWarning, CircleX } from 'lucide-react';
 
 /**
  * Global, actionable prompt for the moment a buy/sell action is blocked because the
@@ -78,7 +78,7 @@ export default function VerifyEmailPrompt() {
               </div>
               <button onClick={dismiss} className="p-1 -mt-1 -mr-1 rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-colors shrink-0">
                 <CircleX className="w-4 h-4" />
-              </button>
+</button>
             </div>
 
             <p className="text-sm text-gray-400 leading-relaxed mb-6">
@@ -93,13 +93,13 @@ export default function VerifyEmailPrompt() {
                 className="flex-1 py-2.5 rounded-xl border border-white/10 text-gray-300 text-sm font-bold hover:bg-white/5 transition-all"
               >
                 Not now
-              </button>
+</button>
               <button
                 onClick={verifyNow}
                 className="flex-1 py-2.5 rounded-xl bg-[#CDFF00] text-black text-sm font-bold hover:brightness-110 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
               >
-                Verify now <MoveRight className="w-4 h-4" />
-              </button>
+                Verify now
+</button>
             </div>
           </motion.div>
         </div>

@@ -11,7 +11,7 @@ import SellerUpgrade, { SellerUpgradeButton } from '../components/SellerUpgrade'
 import { bookingsApi, listingsApi, notificationsApi, availabilityApi, payoutsApi, ticketsApi, reviewsApi, shopsApi, feedbackApi, claimsApi, dispatchToast } from '../api/client';
 import { ClaimActions } from '../components/TrustWidgets';
 import { BOOKING_STATUS_MAP, LISTING_TYPES, POLISH_CITIES, formatPrice } from '../utils/constants';
-import { ChevronDown, Cog, CirclePlus, Archive, ClipboardCheck, CircleCheck, CircleX, MessagesSquare, ListChecks, Boxes, BellDot, ChartLine, CalendarRange, SquarePen, Building2, Eraser, CircleSlash, Building, WalletCards, ShieldPlus, ShieldX, TicketCheck, QrCode, MoveRight, Sparkle, Forklift, Box, Speech, CircleUser, Store, ArrowUpRight, Activity } from 'lucide-react';
+import { ChevronDown, Cog, CirclePlus, Archive, ClipboardCheck, CircleCheck, CircleX, MessagesSquare, ListChecks, Boxes, BellDot, ChartLine, CalendarRange, SquarePen, Building2, Eraser, CircleSlash, Building, WalletCards, ShieldPlus, ShieldX, TicketCheck, QrCode, Sparkle, Forklift, Box, Speech, CircleUser, Store, Activity } from 'lucide-react';
 import HeroBrief from '../components/HeroBrief';
 import ShopManager from '../components/ShopManager';
 import ReviewModal from '../components/ReviewModal';
@@ -395,15 +395,15 @@ export default function Dashboard() {
                     <>
                       <Link to="/create" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#CDFF00] text-black text-[10px] font-black tracking-widest hover:bg-[#E0FF4D] transition-colors">
                         <CirclePlus className="w-3.5 h-3.5" /> Post a listing
-                      </Link>
+</Link>
                       <button onClick={() => openTasks ? reviewActivity() : setTab('shop')} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.06] border border-white/10 text-white text-[10px] font-black tracking-widest hover:bg-white/10 transition-colors">
-                        {openTasks ? 'Review activity' : 'Edit your shop'} <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                        {openTasks ? 'Review activity' : 'Edit your shop'}
+</button>
                     </>
                   ) : (
                     <Link to="/explore" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#CDFF00] text-black text-[10px] font-black tracking-widest hover:bg-[#E0FF4D] transition-colors">
-                      Explore opportunities <ArrowUpRight className="w-3.5 h-3.5" />
-                    </Link>
+                      Explore opportunities
+</Link>
                   )}
                 </div>
               </div>
@@ -461,7 +461,7 @@ export default function Dashboard() {
               <button onClick={() => setTab('sales')} className="text-left rounded-2xl border border-[#CDFF00]/25 bg-gradient-to-br from-[#CDFF00]/[0.12] to-transparent p-4 hover:bg-[#CDFF00]/10 transition-colors">
                 <p className="text-[9px] font-black tracking-[0.18em] text-[#CDFF00]/70">Revenue</p>
                 <p className="text-lg font-black text-[#CDFF00] mt-0.5 truncate">{formatPrice(totalRevenue, 'PLN')}</p>
-              </button>
+</button>
               <button onClick={() => { setBookingView('needsReply'); setTab('bookings'); }} className={`text-left rounded-2xl border p-4 transition-colors ${
                 pendingRequests.length > 0
                   ? 'border-amber-400/40 bg-amber-400/10 hover:bg-amber-400/15'
@@ -469,11 +469,11 @@ export default function Dashboard() {
               }`}>
                 <p className={`text-[9px] font-black tracking-[0.18em] ${pendingRequests.length > 0 ? 'text-amber-300/80' : 'text-gray-500'}`}>Needs reply</p>
                 <p className={`text-lg font-black mt-0.5 ${pendingRequests.length > 0 ? 'text-amber-300' : 'text-white'}`}>{pendingRequests.length}</p>
-              </button>
+</button>
               <button onClick={() => { setBookingView('inProgress'); setTab('bookings'); }} className="text-left rounded-2xl border border-white/10 bg-white/[0.03] p-4 hover:bg-white/[0.06] transition-colors">
                 <p className="text-[9px] font-black tracking-[0.18em] text-gray-500">In progress</p>
                 <p className="text-lg font-black text-white mt-0.5">{inProgress.length}</p>
-              </button>
+</button>
               <button onClick={() => setTab('payouts')} className={`text-left rounded-2xl border p-4 transition-colors ${
                 payoutStatus?.payoutsEnabled
                   ? 'border-emerald-400/30 bg-emerald-400/[0.07] hover:bg-emerald-400/10'
@@ -483,10 +483,9 @@ export default function Dashboard() {
                 <p className={`text-sm font-black mt-1 ${payoutStatus?.payoutsEnabled ? 'text-emerald-300' : 'text-red-300'}`}>
                   {payoutStatus?.payoutsEnabled ? 'Active' : payoutStatus?.connected ? 'Finish setup' : 'Not set up'}
                 </p>
-              </button>
+</button>
             </div>
           )}
-
           </div>
           {/* Control row: tabs grouped by who they serve, plus actions.
               A seller can have Bookings/Tickets/Door/Listings/Sales/Availability/Payouts/
@@ -504,7 +503,7 @@ export default function Dashboard() {
                 {tabGroups.filter((g) => g.tabs.length > 0).length > 1 && (
                   <span className="hidden sm:inline text-[8px] font-black tracking-[0.18em] text-gray-600 mr-0.5">
                     {group.label}
-                  </span>
+</span>
                 )}
                 {group.tabs.map((t) => {
                   const Icon = t.icon;
@@ -526,9 +525,9 @@ export default function Dashboard() {
                           isActive ? 'bg-black text-[#CDFF00]' : 'bg-gray-800 text-gray-300'
                         }`}>
                           {t.count}
-                        </span>
+</span>
                       )}
-                    </button>
+</button>
                   );
                 })}
               </div>
@@ -537,11 +536,11 @@ export default function Dashboard() {
             {isSeller && (
               <Link to="/create" className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#CDFF00] text-black font-black tracking-widest text-[9px] hover:bg-[#E0FF4D] transition-all">
                 <CirclePlus className="w-3.5 h-3.5" /> Post New
-              </Link>
+</Link>
             )}
             <Link to={`/profile/${user?.id}`} className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg glass border border-white/10 text-white font-bold tracking-widest text-[9px] hover:bg-white/5 transition-all">
               <Cog className="w-3.5 h-3.5" /> Settings
-            </Link>
+</Link>
           </div>
 
           {/* Points at the Shop tab rather than onboarding — that's where a storefront is
@@ -561,13 +560,13 @@ export default function Dashboard() {
               >
                 <span className="text-[10px] font-black tracking-widest text-[#CDFF00]">
                   {awaitingReview.length} {awaitingReview.length === 1 ? 'rating' : 'ratings'} to leave
-                </span>
+</span>
                 <ChevronDown
                   className={`w-4 h-4 text-gray-500 group-hover:text-white transition-all ${
                     ratingsOpen ? '' : '-rotate-90'
                   }`}
                 />
-              </button>
+</button>
 
               {ratingsOpen && awaitingReview.slice(0, 3).map((b) => (
                 <button
@@ -588,8 +587,8 @@ export default function Dashboard() {
                   </div>
                   <span className="text-[9px] font-black tracking-widest text-[#CDFF00] group-hover:translate-x-0.5 transition-transform shrink-0">
                     Rate →
-                  </span>
-                </button>
+</span>
+</button>
               ))}
             </div>
           )}
@@ -609,7 +608,7 @@ export default function Dashboard() {
                 </div>
               </div>
               <span className="text-[9px] font-black tracking-widest text-[#CDFF00] group-hover:translate-x-0.5 transition-transform shrink-0">Manage →</span>
-            </button>
+</button>
           )}
 
           {loading ? (
@@ -637,7 +636,7 @@ export default function Dashboard() {
                         className="shrink-0 px-3 py-1.5 rounded-lg bg-red-500/20 border border-red-500/40 text-red-200 text-[10px] font-black tracking-widest hover:bg-red-500/30 transition-colors"
                       >
                         Retry
-                      </button>
+</button>
                     </div>
                   )}
                   {/* Visible filters, so the slice a tile selected is named on screen and can
@@ -664,7 +663,7 @@ export default function Dashboard() {
                         }`}
                       >
                         {f.label} {f.n > 0 && <span className="tabular-nums opacity-70">{f.n}</span>}
-                      </button>
+</button>
                     ))}
                   </div>
 
@@ -690,27 +689,27 @@ export default function Dashboard() {
                             <div className="flex items-center gap-2 mb-1.5">
                               <span className={`px-2 py-0.5 rounded text-[9px] font-black tracking-[0.15em] ${status.color}`}>
                                 {status.label}
-                              </span>
+</span>
                               <span className="text-[9px] font-bold text-gray-600 tracking-widest">
                                 {new Date(booking.createdAt).toLocaleDateString()}
-                              </span>
+</span>
                             </div>
 
                             <Link to={`/listing/${booking.listingId}`} className="text-xl font-bold text-white hover:text-[#CDFF00] transition-colors tracking-tight block">
                               {booking.listingTitle || 'Project Title'}
-                            </Link>
+</Link>
 
                             <div className="flex flex-wrap items-center gap-3 mt-1 text-[9px] font-black tracking-[0.1em] text-gray-500">
                               <span className="flex items-center gap-1">
                                 <span className="text-gray-700">{isBuyer ? 'Seller:' : 'Buyer:'}</span>
                                 <span className="text-gray-400">{isBuyer ? booking.sellerName : booking.buyerName}</span>
-                              </span>
+</span>
                               {booking.agreedPrice && <span className="text-[#CDFF00]">Fee: {formatPrice(booking.agreedPrice, booking.currency)}</span>}
                               {!booking.agreedPrice && booking.status === 'NEGOTIATING' && booking.counterPrice && (
                                 <span className="text-[#CDFF00]">
                                   Countered: {formatPrice(booking.counterPrice, booking.currency)}
                                   <span className="text-gray-600 normal-case"> (was {formatPrice(booking.offeredPrice, booking.currency)})</span>
-                                </span>
+</span>
                               )}
                               {!booking.agreedPrice && booking.status === 'INQUIRED' && booking.offeredPrice && (
                                 <span className="text-gray-400">Offered: {formatPrice(booking.offeredPrice, booking.currency)}</span>
@@ -718,7 +717,7 @@ export default function Dashboard() {
                               {booking.paymentStatus && booking.paymentStatus !== 'PENDING' && (
                                 <span className={booking.paymentStatus === 'TRANSFERRED' || booking.paymentStatus === 'PAID' ? 'text-[#CDFF00]' : 'text-gray-500'}>
                                   Payment: {booking.paymentStatus.replace('_', ' ').toLowerCase()}
-                                </span>
+</span>
                               )}
                             </div>
                           </div>
@@ -730,19 +729,19 @@ export default function Dashboard() {
                           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                             <Link to={`/dm/${isBuyer ? booking.sellerId : booking.buyerId}`} className="px-3.5 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-black text-[9px] tracking-widest hover:bg-white/10 transition-all flex items-center gap-1.5">
                               <MessagesSquare className="w-3 h-3" /> DM
-                            </Link>
+</Link>
 
                             {canRespond && (
                               <>
                                 <button onClick={() => handleBookingAction(booking.id, 'accept')} className="px-3.5 py-2 rounded-lg bg-[#CDFF00] text-black font-black text-[9px] tracking-widest hover:scale-105 transition-all flex items-center gap-1">
                                   <CircleCheck className="w-3 h-3" /> Approve
-                                </button>
+</button>
                                 <button
                                   onClick={() => { setCounteringId(counteringId === booking.id ? null : booking.id); setCounterValue(''); }}
                                   className="px-3.5 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-black text-[9px] tracking-widest hover:bg-white/10 transition-all flex items-center gap-1"
                                 >
                                   <SquarePen className="w-3 h-3" /> Counter
-                                </button>
+</button>
                               </>
                             )}
 
@@ -753,7 +752,7 @@ export default function Dashboard() {
                                 className="px-3.5 py-2 rounded-lg bg-[#CDFF00] text-black font-black text-[9px] tracking-widest hover:scale-105 transition-all flex items-center gap-1 disabled:opacity-60"
                               >
                                 <WalletCards className="w-3 h-3" /> {payingBookingId === booking.id ? 'Redirecting…' : 'Pay Now'}
-                              </button>
+</button>
                             )}
 
                             {/* The buyer's half of the deal, and the only thing that releases
@@ -773,7 +772,7 @@ export default function Dashboard() {
                                 className="px-3.5 py-2 rounded-lg bg-[#CDFF00] text-black font-black text-[9px] tracking-widest hover:scale-105 transition-all flex items-center gap-1"
                               >
                                 <ShieldPlus className="w-3 h-3" /> Confirm received
-                              </button>
+</button>
                             )}
 
                             {/* The other half of protection: saying it went wrong. Opening a
@@ -789,7 +788,7 @@ export default function Dashboard() {
                                 className="px-3.5 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-300 font-black text-[9px] tracking-widest hover:bg-white/10 hover:text-white transition-all flex items-center gap-1.5"
                               >
                                 <ShieldX className="w-3 h-3" /> Report a problem
-                              </button>
+</button>
                             )}
 
                             {/* Not on an order nobody has paid for: offering the control there
@@ -808,7 +807,7 @@ export default function Dashboard() {
                                 className="px-3.5 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-black text-[9px] tracking-widest hover:bg-white/10 transition-all flex items-center gap-1.5"
                               >
                                 <Forklift className="w-3 h-3" /> Delivery
-                              </button>
+</button>
                             )}
 
                             {booking.status === 'BOOKED' && !isBuyer && ['PAID', 'TRANSFERRED'].includes(booking.paymentStatus) && (
@@ -829,7 +828,7 @@ export default function Dashboard() {
                                 className="px-3.5 py-2 rounded-lg bg-[#CDFF00] text-black font-black text-[9px] tracking-widest hover:scale-105 transition-all flex items-center gap-1"
                               >
                                 <CircleCheck className="w-3 h-3" /> Mark fulfilled
-                              </button>
+</button>
                             )}
 
                             {!['COMPLETED', 'CANCELLED'].includes(booking.status) && (() => {
@@ -843,7 +842,7 @@ export default function Dashboard() {
                                   className="px-3.5 py-2 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 font-black text-[9px] tracking-widest hover:bg-red-500/20 transition-all flex items-center gap-1"
                                 >
                                   <CircleSlash className="w-3 h-3" /> {isPendingRequest ? 'Decline' : 'Cancel'}
-                                </button>
+</button>
                               );
                             })()}
                           </div>
@@ -878,13 +877,13 @@ export default function Dashboard() {
                               className="px-3.5 py-2 rounded-lg bg-[#CDFF00] text-black font-black text-[9px] tracking-widest hover:scale-105 transition-all disabled:opacity-40"
                             >
                               {counterBusy ? '…' : 'Send'}
-                            </button>
+</button>
                             <button
                               onClick={() => { setCounteringId(null); setCounterValue(''); }}
                               className="p-2 rounded-lg text-gray-500 hover:text-white hover:bg-white/5 transition-colors"
                             >
                               <CircleX className="w-3.5 h-3.5" />
-                            </button>
+</button>
                           </div>
                         )}
                         </article>
@@ -966,17 +965,16 @@ export default function Dashboard() {
                             : 'bg-[#CDFF00]/15 text-[#CDFF00]'
                         }`}>
                           {t.status === 'CHECKED_IN' ? 'Checked in' : t.status === 'CANCELLED' ? 'Void' : 'Valid'}
-                        </span>
-                        <MoveRight className="w-4 h-4 text-gray-600 group-hover:text-[#CDFF00] transition-colors" />
+</span>
                       </div>
-                    </Link>
+</Link>
                   ))}
                   <Link
                     to="/tickets"
                     className="block text-center text-[9px] font-black tracking-widest text-gray-500 hover:text-[#CDFF00] transition-colors pt-1"
                   >
                     Open full ticket wallet →
-                  </Link>
+</Link>
                 </div>
               )}
 
@@ -1003,8 +1001,8 @@ export default function Dashboard() {
                       </div>
                       <span className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#CDFF00] text-black text-[9px] font-black tracking-widest">
                         <QrCode className="w-3 h-3" /> Open door
-                      </span>
-                    </Link>
+</span>
+</Link>
                   ))}
                 </div>
               )}
@@ -1038,20 +1036,20 @@ export default function Dashboard() {
                         <div key={listing.id} className="glass rounded-2xl p-3.5 border border-white/5 hover:border-[#CDFF00]/30 transition-all flex items-center gap-3.5 group">
                           <Link to={`/listing/${listing.id}`} className="w-11 h-11 rounded-xl bg-black border border-white/5 flex items-center justify-center text-[#CDFF00] group-hover:bg-[#CDFF00] group-hover:text-black transition-all shrink-0">
                             <TypeIcon className="w-5 h-5" />
-                          </Link>
+</Link>
                           <Link to={`/listing/${listing.id}`} className="flex-1 min-w-0">
                             <h3 className="text-sm font-black text-white group-hover:text-[#CDFF00] transition-colors truncate tracking-tight">{listing.title}</h3>
                             <div className="flex items-center gap-2.5 mt-0.5 text-[9px] font-black tracking-widest text-gray-600">
                               <span>{typeInfo.label}</span>
                               <span className="text-[#CDFF00]">{formatPrice(listing.price, listing.currency)}</span>
                             </div>
-                          </Link>
+</Link>
                           <button
                             onClick={() => setEditingListing(listing)}
                             className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/20 transition-all shrink-0"
                           >
                             <SquarePen className="w-3.5 h-3.5" />
-                          </button>
+</button>
                         </div>
                       );
                     })
@@ -1083,7 +1081,7 @@ export default function Dashboard() {
                           <div className="min-w-0">
                             <Link to={`/listing/${b.listingId}`} className="text-sm font-black text-white hover:text-[#CDFF00] transition-colors truncate block">
                               {b.listingTitle || 'Listing'}
-                            </Link>
+</Link>
                             <p className="text-[9px] font-black tracking-widest text-gray-500 mt-0.5">
                               {b.buyerName} · {new Date(b.createdAt).toLocaleDateString()}
                               {b.quantity > 1 && ` · ${b.quantity}x`}
@@ -1337,7 +1335,7 @@ function EditListingModal({ listing, onClose, onSaved }) {
           className="w-full py-2.5 rounded-xl bg-[#CDFF00] text-black font-bold text-sm hover:bg-[#d9ff33] active:scale-[0.99] transition-all disabled:opacity-60"
         >
           {saving ? 'Saving…' : 'Save changes'}
-        </button>
+</button>
       </div>
     </div>
   );
@@ -1404,7 +1402,7 @@ function AvailabilityTab({ listings, slots, onChange }) {
           className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#CDFF00] text-black font-bold text-xs hover:bg-[#d9ff33] active:scale-95 transition-all disabled:opacity-60 flex items-center justify-center gap-2"
         >
           <CirclePlus className="w-4 h-4" /> Add slot
-        </button>
+</button>
       </div>
 
       {/* Slot list */}
@@ -1423,11 +1421,11 @@ function AvailabilityTab({ listings, slots, onChange }) {
               <div className="flex items-center gap-2 shrink-0">
                 <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black tracking-widest ${s.booked ? 'bg-[#CDFF00]/15 text-[#CDFF00]' : 'bg-white/5 text-gray-400'}`}>
                   {s.booked ? 'Booked' : 'Open'}
-                </span>
+</span>
                 {!s.booked && (
                   <button onClick={() => removeSlot(s.id)} className="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 hover:bg-red-500/20 transition-all">
                     <Eraser className="w-3.5 h-3.5" />
-                  </button>
+</button>
                 )}
               </div>
             </div>
@@ -1461,10 +1459,10 @@ function ShopOrderCard({ order, onTrack, forBuyer = false, claim, onReport, onRe
           <div className="flex items-center gap-2 mb-1">
             <span className={`px-2 py-0.5 rounded text-[9px] font-black tracking-[0.15em] ${paidState.color}`}>
               {paidState.label}
-            </span>
+</span>
             <span className="text-[9px] font-bold text-gray-600 tracking-widest">
               {new Date(order.createdAt).toLocaleDateString()}
-            </span>
+</span>
           </div>
 
           <p className="text-sm font-black text-white tracking-tight truncate">{order.productName}</p>
@@ -1477,7 +1475,7 @@ function ShopOrderCard({ order, onTrack, forBuyer = false, claim, onReport, onRe
             {shipping > 0 && (
               <span className="text-gray-600 normal-case font-bold">
                 incl. {formatPrice(shipping, order.currency)} delivery
-              </span>
+</span>
             )}
           </div>
         </div>
@@ -1488,7 +1486,7 @@ function ShopOrderCard({ order, onTrack, forBuyer = false, claim, onReport, onRe
             className="px-3.5 py-2 rounded-lg bg-white/5 border border-white/10 text-white font-black text-[9px] tracking-widest hover:bg-white/10 transition-all flex items-center gap-1.5 shrink-0"
           >
             <Forklift className="w-3 h-3" /> Delivery
-          </button>
+</button>
         )}
       </div>
 
@@ -1554,7 +1552,7 @@ function BuyerDetails({ booking }) {
           <span className="text-[#CDFF00]">· {answers.length} answered</span>
         )}
         <span className="text-gray-600">{open ? '−' : '+'}</span>
-      </button>
+</button>
 
       {open && (
         <div className="mt-2.5 space-y-2">
@@ -1602,7 +1600,7 @@ function EmptyState({ icon: Icon, title, desc, cta }) {
       {cta && (
         <Link to={cta.to} className="inline-flex px-6 py-2.5 rounded-lg bg-[#CDFF00] text-black font-black tracking-widest hover:scale-105 transition-all text-[9px]">
           {cta.label}
-        </Link>
+</Link>
       )}
     </div>
   );

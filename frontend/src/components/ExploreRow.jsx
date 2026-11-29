@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MoveRight, CircleChevronLeft, CircleChevronRight } from 'lucide-react';
+import { CircleChevronLeft, CircleChevronRight } from 'lucide-react';
 
 /**
  * One horizontally-scrolling shelf on the Explore page.
@@ -76,7 +76,7 @@ export default function ExploreRow({
           <div className="min-w-0">
             <span className="text-[9px] font-black tracking-[0.3em] block mb-1" style={{ color: accentColor }}>
               {subtitle}
-            </span>
+</span>
             <h2 className="text-lg sm:text-2xl font-black text-white tracking-tighter flex items-center justify-center gap-2">
               <Icon className="w-5 h-5 shrink-0" style={{ color: accentColor }} />
               <span className="truncate">{title}</span>
@@ -93,8 +93,7 @@ export default function ExploreRow({
             >
               View all
               {total > 0 && <span className="opacity-60 group-hover:opacity-80">({total})</span>}
-              <MoveRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
+</Link>
           )}
         </div>
 

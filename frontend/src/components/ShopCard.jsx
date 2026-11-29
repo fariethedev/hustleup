@@ -1,7 +1,7 @@
 import PremiumBadge from './PremiumBadge';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Sparkle, Navigation, MoveUpRight, ShieldPlus, Box, ClipboardCheck } from 'lucide-react';
+import { Sparkle, Navigation, ShieldPlus, Box, ClipboardCheck } from 'lucide-react';
 import { displayCity } from '../utils/constants';
 import SmartImage from './SmartImage';
 import { uploadUrl } from '../config';
@@ -51,18 +51,13 @@ export default function ShopCard({ shop, index = 0 }) {
             {shop.category && (
               <span className="px-2.5 py-1 rounded-full text-[9px] font-black tracking-widest bg-black/75 backdrop-blur-md text-white border border-white/20">
                 {shop.category}
-              </span>
+</span>
             )}
             {shop.rating >= 4.8 && (
               <span className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] font-black tracking-widest bg-[#CDFF00] text-black">
                 <ShieldPlus className="w-3 h-3" /> Top rated
-              </span>
+</span>
             )}
-          </div>
-
-          {/* Hover affordance — tells you the whole card is a link */}
-          <div className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-[#CDFF00] text-black flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300">
-            <MoveUpRight className="w-5 h-5" />
           </div>
 
           {/* Name sits on the image so the body below is all substance */}
@@ -81,17 +76,17 @@ export default function ShopCard({ shop, index = 0 }) {
             <span className="flex items-center gap-1 text-white">
               <Sparkle className="w-3.5 h-3.5 fill-[#CDFF00] text-[#CDFF00]" />
               {shop.rating > 0 ? shop.rating.toFixed(1) : 'New'}
-            </span>
+</span>
             <span className="w-px h-3 bg-white/10" />
             <span className="flex items-center gap-1">
               <Box className="w-3.5 h-3.5 text-[#FF00FF]" /> {shop.productCount ?? products.length}
-            </span>
+</span>
             {shop.listingCount > 0 && (
               <>
                 <span className="w-px h-3 bg-white/10" />
                 <span className="flex items-center gap-1">
                   <ClipboardCheck className="w-3.5 h-3.5 text-[#00FFFF]" /> {shop.listingCount}
-                </span>
+</span>
               </>
             )}
           </div>
@@ -105,7 +100,7 @@ export default function ShopCard({ shop, index = 0 }) {
             <span className="flex items-center gap-1.5 text-[10px] font-bold tracking-wider text-gray-400 min-w-0">
               <Navigation className="w-3.5 h-3.5 text-[#CDFF00] shrink-0" />
               <span className="truncate">{displayCity(shop.city)}</span>
-            </span>
+</span>
 
             <div className="flex items-center -space-x-2 shrink-0">
               {previews.map((p) => (
@@ -125,7 +120,7 @@ export default function ShopCard({ shop, index = 0 }) {
             </div>
           </div>
         </div>
-      </Link>
+</Link>
     </motion.div>
   );
 }

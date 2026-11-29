@@ -161,9 +161,9 @@ function FeatureCarousel() {
               <h3 className="text-white font-heading font-bold text-lg mb-3">{feature.title}</h3>
               <p className="text-gray-400 text-sm leading-relaxed mb-5 flex-1">{feature.desc}</p>
               <span className="inline-flex items-center gap-1.5 text-[#CDFF00] text-sm font-bold">
-                {feature.cta} <MoveRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </Link>
+                {feature.cta}
+</span>
+</Link>
           </Motion.div>
         ))}
       </div>
@@ -225,19 +225,19 @@ function EventCarousel({ events }) {
                     {isLive ? (
                       <span className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#CDFF00] text-black text-[10px] font-bold">
                         <span className="w-1.5 h-1.5 rounded-full bg-black animate-pulse" /> LIVE
-                      </span>
+</span>
                     ) : startsOn ? (
                       <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/70 backdrop-blur-sm text-white text-[10px] font-bold">
                         {startsOn}
-                      </span>
+</span>
                     ) : null}
                   </div>
-                </Link>
+</Link>
 
                 <div className="p-4 flex flex-col flex-1">
                   <Link to={`/listing/${event.id}`}>
                     <h4 className="text-sm font-bold text-white mb-1.5 line-clamp-1 hover:text-[#CDFF00] transition-colors">{event.title}</h4>
-                  </Link>
+</Link>
                   {event.description && (
                     <p className="text-xs text-gray-400 leading-relaxed line-clamp-2 mb-2.5">{event.description}</p>
                   )}
@@ -250,7 +250,7 @@ function EventCarousel({ events }) {
                     className="mt-auto w-full py-2.5 rounded-xl bg-[#CDFF00] text-black text-xs font-bold hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-1.5"
                   >
                     <TicketCheck className="w-3.5 h-3.5" /> Get tickets
-                  </Link>
+</Link>
                 </div>
               </div>
             </Motion.div>
@@ -296,14 +296,14 @@ export default function Home() {
             <h1 id="home-hero-heading">Good things<br /><em>start locally.</em></h1>
             <p className="home-hero-description">Discover independent shops, book services and find what you need from people in your community.</p>
             <div className="home-hero-actions">
-              <Link to="/explore" className="home-hero-primary">Explore the marketplace <MoveRight aria-hidden="true" size={19} /></Link>
-              <Link to={isAuthenticated ? '/dashboard?tab=shop' : '/register'} className="home-hero-secondary">Start your shop <MoveRight aria-hidden="true" size={18} /></Link>
+              <Link to="/explore" className="home-hero-primary">Explore the marketplace</Link>
+              <Link to={isAuthenticated ? '/dashboard?tab=shop' : '/register'} className="home-hero-secondary">Start your shop</Link>
             </div>
             <div className="home-hero-explore" aria-label="Popular ways to explore">
               <span>LOOKING FOR</span>
-              <Link to="/explore/shops">Local shops <MoveRight aria-hidden="true" size={15} /></Link>
-              <Link to="/explore/listings?type=HAIR_BEAUTY">Hair &amp; beauty <MoveRight aria-hidden="true" size={15} /></Link>
-              <Link to="/explore/listings?type=FOOD">Food &amp; drink <MoveRight aria-hidden="true" size={15} /></Link>
+              <Link to="/explore/shops">Local shops</Link>
+              <Link to="/explore/listings?type=HAIR_BEAUTY">Hair &amp; beauty</Link>
+              <Link to="/explore/listings?type=FOOD">Food &amp; drink</Link>
             </div>
           </div>
           <div className="home-hero-visual">
@@ -363,20 +363,20 @@ export default function Home() {
                   </div>
                   <span className="mt-2.5 text-sm font-bold text-white leading-tight line-clamp-1 group-hover:text-[#CDFF00] transition-colors">
                     {shop.name}
-                  </span>
+</span>
                   {shop.category && <span className="text-[11px] text-gray-500 line-clamp-1">{shop.category}</span>}
                   <span className="flex items-center gap-1 text-[11px] text-gray-500 line-clamp-1">
                     <Navigation className="w-2.5 h-2.5 text-[#CDFF00] shrink-0" /> {displayCity(shop.city)}
-                  </span>
+</span>
                   <div className="flex items-center gap-2.5 mt-1 text-xs text-gray-400">
                     <span className="flex items-center gap-1">
                       <ShoppingBasket className="w-3 h-3" /> {shop.productCount ?? 0}
-                    </span>
+</span>
                     <span className="flex items-center gap-1">
                       <Sparkle className="w-3 h-3 fill-[#CDFF00] text-[#CDFF00]" /> {shop.rating > 0 ? shop.rating.toFixed(1) : 'New'}
-                    </span>
+</span>
                   </div>
-                </Link>
+</Link>
               </Motion.div>
             ))}
           </div>
@@ -413,8 +413,8 @@ export default function Home() {
               to="/explore"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-white/15 text-white text-sm font-bold hover:bg-white/5 hover:border-white/30 transition-all"
             >
-              View all <MoveRight className="w-4 h-4" />
-            </Link>
+              View all
+</Link>
           </div>
 
           {loading ? (
@@ -456,7 +456,7 @@ export default function Home() {
                         </div>
                       </div>
                     </div>
-                  </Link>
+</Link>
                 </Motion.div>
               ))}
             </div>
@@ -467,7 +467,7 @@ export default function Home() {
               <p className="text-gray-500 text-sm mb-6">Be the first to put something on the marketplace.</p>
               <Link to="/create" className="inline-block px-6 py-3 rounded-full bg-[#CDFF00] text-black text-sm font-bold hover:brightness-110 transition-all">
                 Create a listing
-              </Link>
+</Link>
             </div>
           )}
         </div>
@@ -595,8 +595,8 @@ export default function Home() {
                   to="/register"
                   className="px-8 py-4 rounded-full bg-black text-white font-bold text-sm hover:scale-105 active:scale-95 transition-transform inline-flex items-center gap-2"
                 >
-                  Create your account <MoveRight className="w-4 h-4" />
-                </Link>
+                  Create your account
+</Link>
               )}
               <Link
                 to="/explore"
@@ -609,7 +609,7 @@ export default function Home() {
                 }`}
               >
                 Browse the marketplace
-              </Link>
+</Link>
             </div>
           </Motion.div>
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CircleCheckBig, ShoppingBasket, MessagesSquare, MoveRight, Loader, ClipboardCheck, CircleAlert } from 'lucide-react';
+import { CircleCheckBig, ShoppingBasket, MessagesSquare, Loader, ClipboardCheck, CircleAlert } from 'lucide-react';
 import { formatPrice } from '../utils/constants';
 import { bookingsApi } from '../api/client';
 import SmartImage from '../components/SmartImage';
@@ -144,19 +144,19 @@ export default function CheckoutConfirmation() {
             className="flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-[#CDFF00] text-black font-black text-[11px] tracking-widest hover:bg-[#d9ff33] transition-colors"
           >
             <ClipboardCheck className="w-4 h-4" /> Track order
-          </Link>
+</Link>
           <Link
             to="/dm"
             className="flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-white/10 bg-white/5 text-white font-black text-[11px] tracking-widest hover:bg-white/10 transition-colors"
           >
             <MessagesSquare className="w-4 h-4" /> Message seller
-          </Link>
+</Link>
           <Link
             to="/explore"
             className="flex items-center justify-center gap-2 py-3.5 rounded-2xl border border-white/10 bg-white/5 text-white font-black text-[11px] tracking-widest hover:bg-white/10 transition-colors"
           >
-            Keep shopping <MoveRight className="w-4 h-4" />
-          </Link>
+            Keep shopping
+</Link>
         </div>
       </motion.div>
     </div>

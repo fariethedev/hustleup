@@ -11,7 +11,7 @@ import FacebookLoginRaw from '@greatsumini/react-facebook-login';
 const FacebookLogin = FacebookLoginRaw.default || FacebookLoginRaw;
 import { Turnstile } from '@marsidev/react-turnstile';
 import { registerUser, googleLogin, facebookLogin, clearError, selectFieldErrors } from '../store/authSlice';
-import { CircleX, ShoppingBasket, Hash, CircleCheck, Loader, ScanEye, EyeClosed, Navigation, MoveRight, MoveLeft, LockKeyhole, CircleUser, PhoneCall, WandSparkles } from 'lucide-react';
+import { CircleX, ShoppingBasket, Hash, CircleCheck, Loader, ScanEye, EyeClosed, Navigation, MoveLeft, LockKeyhole, CircleUser, PhoneCall, WandSparkles } from 'lucide-react';
 import { POLISH_CITIES } from '../utils/constants';
 import { authApi } from '../api/client';
 import PasswordStrength from '../components/PasswordStrength';
@@ -233,8 +233,8 @@ export default function Register() {
                     active ? 'text-white' : 'text-gray-500'
                   }`}>
                     {s.label}
-                  </span>
-                </button>
+</span>
+</button>
                 {i < STEPS.length - 1 && (
                   <div className="flex-1 h-0.5 rounded-full bg-white/10 overflow-hidden">
                     <motion.div
@@ -313,7 +313,7 @@ export default function Register() {
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors p-0.5"
                       >
                         {showPassword ? <EyeClosed className="w-4 h-4" /> : <ScanEye className="w-4 h-4" />}
-                      </button>
+</button>
                     </div>
 
                     {/* The rules, ticking off live. Shown from the moment the field is
@@ -354,7 +354,7 @@ export default function Register() {
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors p-0.5"
                       >
                         {showConfirmPassword ? <EyeClosed className="w-4 h-4" /> : <ScanEye className="w-4 h-4" />}
-                      </button>
+</button>
                     </div>
                     <AnimatePresence>
                       {mismatch && (
@@ -385,7 +385,7 @@ export default function Register() {
                       <Link to="/terms" target="_blank" className="text-[#CDFF00] hover:underline">Terms &amp; Conditions</Link>{' '}
                       and{' '}
                       <Link to="/privacy" target="_blank" className="text-[#CDFF00] hover:underline">Privacy Policy</Link>.
-                    </span>
+</span>
                   </label>
 
                   <div className="relative flex items-center justify-center py-1">
@@ -405,7 +405,7 @@ export default function Register() {
                       className="flex items-center justify-center h-11 rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:border-white/30 hover:bg-white/10 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <GoogleIcon className="w-5 h-5" />
-                    </button>
+</button>
                     <button
                       type="button"
                       disabled
@@ -414,7 +414,7 @@ export default function Register() {
                       className="flex items-center justify-center h-11 rounded-xl bg-white/5 border border-white/10 text-gray-600 opacity-50 cursor-not-allowed"
                     >
                       <AppleIcon className="w-5 h-5" />
-                    </button>
+</button>
                     <FacebookLogin
                       appId={import.meta.env.VITE_FACEBOOK_APP_ID || 'unset'}
                       onSuccess={handleFacebook}
@@ -428,7 +428,7 @@ export default function Register() {
                           className="w-full flex items-center justify-center h-11 rounded-xl bg-white/5 border border-white/10 text-gray-300 hover:text-white hover:border-white/30 hover:bg-white/10 transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <FacebookIcon className="w-5 h-5" />
-                        </button>
+</button>
                       )}
                     />
                   </div>
@@ -501,7 +501,7 @@ export default function Register() {
                         {checkingUsername && <Loader className="w-4 h-4 text-gray-500 animate-spin" />}
                         {!checkingUsername && usernameState?.available && <CircleCheck className="w-4 h-4 text-[#CDFF00]" />}
                         {!checkingUsername && usernameState && !usernameState.available && <CircleX className="w-4 h-4 text-red-400" />}
-                      </span>
+</span>
                     </div>
                     {/* The server's verdict wins over the as-you-type check: it is the one
                         that actually rejected the submission. */}
@@ -587,7 +587,7 @@ export default function Register() {
                       <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-2.5">
                         <span className="text-[11px] font-black tracking-widest text-gray-500 shrink-0">
                           {row.label}
-                        </span>
+</span>
                         <span className="text-sm text-white truncate">{row.value}</span>
                       </div>
                     ))}
@@ -599,7 +599,7 @@ export default function Register() {
                     className="w-full text-[11px] font-black tracking-widest text-gray-500 hover:text-white transition-colors"
                   >
                     Something wrong? Go back and edit
-                  </button>
+</button>
 
                   {/* Only rendered once a real site key is configured — a blank key would
                       render a broken widget, so this stays invisible (and non-blocking,
@@ -620,7 +620,7 @@ export default function Register() {
                   className="px-5 py-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 transition-colors flex items-center gap-2"
                 >
                   <MoveLeft className="w-4 h-4" /> Back
-                </button>
+</button>
               )}
               <button
                 type="submit"
@@ -630,9 +630,9 @@ export default function Register() {
                 {loading
                   ? 'Creating account…'
                   : step < STEPS.length
-                    ? <>Continue <MoveRight className="w-4 h-4" /></>
+                    ? <>Continue</>
                     : 'Create account'}
-              </button>
+</button>
             </div>
           </form>
 
@@ -640,7 +640,7 @@ export default function Register() {
             Already have an account?{' '}
             <Link to="/login" className="text-[#CDFF00] font-semibold hover:underline">
               Log in
-            </Link>
+</Link>
           </p>
         </div>
       </motion.div>

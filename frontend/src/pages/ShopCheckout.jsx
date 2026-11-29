@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { motion as Motion } from "framer-motion";
-import { MoveLeft, MoveRight, ShieldPlus, LockKeyhole, CircleUserRound, AtSign, PhoneCall, Loader, CircleAlert, WalletCards } from 'lucide-react';
+import { MoveLeft, ShieldPlus, LockKeyhole, CircleUserRound, AtSign, PhoneCall, Loader, CircleAlert, WalletCards } from 'lucide-react';
 import { formatPrice } from '../utils/constants';
 import { describeMethod } from '../utils/shipping';
 import { useShopProduct } from '../hooks/useShops';
@@ -144,7 +144,7 @@ export default function ShopCheckout() {
           className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-400 hover:text-white transition-colors mb-4"
         >
           <MoveLeft className="w-3.5 h-3.5" /> Back to shop
-        </Link>
+</Link>
 
         <Motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
           <div className="text-center mb-6">
@@ -156,12 +156,12 @@ export default function ShopCheckout() {
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#CDFF00] text-black">
                 <span className="w-4 h-4 rounded-full bg-black/20 flex items-center justify-center text-[9px]">1</span>
                 Your details
-              </span>
+</span>
               <span className="w-4 sm:w-6 h-px bg-white/20" />
               <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-400">
                 <span className="w-4 h-4 rounded-full bg-white/10 flex items-center justify-center text-[9px]">2</span>
                 Pay on Stripe
-              </span>
+</span>
             </div>
           </div>
 
@@ -185,7 +185,7 @@ export default function ShopCheckout() {
                 <div className="flex items-start gap-3">
                   <span className="w-9 h-9 rounded-xl bg-[#CDFF00]/10 border border-[#CDFF00]/25 flex items-center justify-center shrink-0">
                     <WalletCards className="w-4 h-4 text-[#CDFF00]" />
-                  </span>
+</span>
                   <div className="min-w-0">
                     <h2 className="text-xs font-black text-white tracking-widest">Payment</h2>
                     <p className="text-[11px] text-gray-400 mt-1.5 leading-relaxed">
@@ -236,7 +236,7 @@ export default function ShopCheckout() {
                     <span className="text-gray-400">{shippingMethod.label}</span>
                     <span className={shipping > 0 ? 'text-white font-bold' : 'text-[#CDFF00] font-bold'}>
                       {shipping > 0 ? formatPrice(shipping, product.currency) : 'Free'}
-                    </span>
+</span>
                   </div>
                 )}
                 {/* Stated outright rather than left as a dash — an unexplained "Fees" line is
@@ -275,8 +275,8 @@ export default function ShopCheckout() {
               >
                 {submitting
                   ? <><Loader className="w-3.5 h-3.5 animate-spin" /> Taking you to Stripe…</>
-                  : <>Continue to payment <MoveRight className="w-3.5 h-3.5" /></>}
-              </button>
+                  : <>Continue to payment</>}
+</button>
 
               {/* This flow now really does charge, so the copy says so. It previously read
                   "Nothing charged yet" because the button only wrote to sessionStorage —

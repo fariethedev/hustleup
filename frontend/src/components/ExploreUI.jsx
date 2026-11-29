@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ChevronDown, MapPin, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, MapPin, SlidersHorizontal } from 'lucide-react';
 import ExploreNav from './ExploreNav';
 import '../styles/discover.css';
 
@@ -10,7 +10,7 @@ export function ExploreShell({ title, description, filters, children }) {
       <div className="discover-container">
         <header className="discover-heading">
           <div><h1>{title}</h1><p>{description}</p></div>
-          <Link to="/create" className="discover-button discover-sell">Add a listing <ArrowRight size={16} /></Link>
+          <Link to="/create" className="discover-button discover-sell">Add a listing</Link>
         </header>
         <div className="discover-toolbar">
           <ExploreNav />
@@ -42,7 +42,7 @@ export function ExploreSection({ title, subtitle, to, children }) {
     <section className="discover-section">
       <div className="discover-section-heading">
         <div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
-        {to && <Link to={to} className="discover-text-link">View all <ArrowRight size={16} /></Link>}
+        {to && <Link to={to} className="discover-text-link">View all</Link>}
       </div>
       {children}
     </section>

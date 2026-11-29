@@ -4,10 +4,7 @@ import { useSelector } from 'react-redux';
 import { selectUser, selectIsAuthenticated } from '../store/authSlice';
 import { datingApi, dispatchToast } from '../api/client';
 import SellerUpgrade from '../components/SellerUpgrade';
-import {
-  Heart, ThumbsUp, CircleX, WandSparkles, MessageCircleMore, CircleUserRound, Aperture, Gem,
-  Sparkle, Undo, Timer, BadgeInfo, ChartLine, CircleCheck, MoveLeft, MoveRight,
-} from 'lucide-react';
+import { Heart, ThumbsUp, CircleX, WandSparkles, MessageCircleMore, CircleUserRound, Aperture, Gem, Sparkle, Undo, Timer, BadgeInfo, ChartLine, CircleCheck, MoveLeft } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import BondCard from '../components/BondCard';
 import { uploadUrl } from '../config';
@@ -125,13 +122,13 @@ function MatchCelebrationModal({ currentUser, matchedProfile, superLike, onClose
           style={{ backgroundColor: accent }}
         >
           <MessageCircleMore className="w-4 h-4" /> Send a message
-        </button>
+</button>
         <button
           onClick={onClose}
           className="w-full py-3.5 rounded-xl border border-white/15 text-white font-bold text-sm hover:bg-white/5 transition-all"
         >
           Keep swiping
-        </button>
+</button>
       </motion.div>
     </div>
   );
@@ -170,7 +167,7 @@ function Chip({ label, selected, onClick, disabled }) {
       }`}
     >
       {label}
-    </button>
+</button>
   );
 }
 
@@ -286,7 +283,7 @@ function ProfileSetupModal({ currentUser, existing, mandatory = false, onClose, 
           {!mandatory && (
             <button onClick={onClose} className="p-2 -mt-1 -mr-1 rounded-lg hover:bg-white/5 text-gray-400 hover:text-white transition-colors shrink-0">
               <CircleX className="w-4.5 h-4.5" />
-            </button>
+</button>
           )}
         </div>
 
@@ -327,8 +324,8 @@ function ProfileSetupModal({ currentUser, existing, mandatory = false, onClose, 
                     active ? 'text-white' : 'text-gray-500'
                   }`}>
                     {s.label}
-                  </span>
-                </button>
+</span>
+</button>
                 {i < SETUP_STEPS.length - 1 && (
                   <div className="flex-1 h-0.5 rounded-full bg-white/10 overflow-hidden">
                     <motion.div
@@ -367,7 +364,7 @@ function ProfileSetupModal({ currentUser, existing, mandatory = false, onClose, 
                   <button onClick={() => fileRef.current?.click()} className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                     <Aperture className="w-5 h-5 text-[#CDFF00] mb-1" />
                     <span className="text-[9px] font-bold text-[#CDFF00]">Upload</span>
-                  </button>
+</button>
                 </div>
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImage} />
               </div>
@@ -484,7 +481,7 @@ function ProfileSetupModal({ currentUser, existing, mandatory = false, onClose, 
               className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white font-bold text-sm hover:bg-white/10 transition-colors flex items-center gap-1.5 shrink-0"
             >
               <MoveLeft className="w-4 h-4" /> Back
-            </button>
+</button>
           )}
           <button
             onClick={onFinalStep ? handleSave : next}
@@ -495,8 +492,8 @@ function ProfileSetupModal({ currentUser, existing, mandatory = false, onClose, 
               ? 'Saving…'
               : onFinalStep
                 ? (mandatory ? 'Start swiping' : 'Save profile')
-                : <>Continue <MoveRight className="w-4 h-4" /></>}
-          </button>
+                : <>Continue</>}
+</button>
         </div>
       </motion.div>
     </div>
@@ -575,7 +572,7 @@ function ActionButton({ icon: Icon, label, onClick, disabled, color, glow, large
         className={`relative ${size} rounded-full bg-[var(--surface-card)] shadow-lg border flex items-center justify-center transition-transform active:scale-90 disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100`}
       >
         <Icon className={iconSize} style={{ color, fill: fill ? color : 'none' }} />
-      </button>
+</button>
     </motion.div>
   );
 }
@@ -791,7 +788,7 @@ function SpeedDateGame({ initialDeck, currentUser, onFinish }) {
           className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-colors"
         >
           <CircleX className="w-4 h-4" />
-        </button>
+</button>
         <div className="flex flex-col items-center">
           <div className="flex items-center gap-1.5 text-xs font-black tracking-widest text-white">
             <Timer className="w-3.5 h-3.5 text-[#CDFF00]" /> Speed Round
@@ -894,7 +891,7 @@ function SpeedDateGame({ initialDeck, currentUser, onFinish }) {
                       <img src={getAvatar(m)} alt="" className="w-9 h-9 rounded-full object-cover shrink-0" />
                       <span className="text-sm font-bold text-white flex-1 text-left truncate">{m.fullName}</span>
                       <MessageCircleMore className="w-4 h-4 text-[#CDFF00] shrink-0" />
-                    </button>
+</button>
                   ))}
                 </div>
               </div>
@@ -906,14 +903,14 @@ function SpeedDateGame({ initialDeck, currentUser, onFinish }) {
                 className="flex-1 py-3 rounded-xl border border-white/15 text-white font-bold text-sm hover:bg-white/5 transition-colors"
               >
                 Back to Bond
-              </button>
+</button>
               <button
                 onClick={playAgain}
                 disabled={refreshing}
                 className="flex-1 py-3 rounded-xl bg-[#CDFF00] text-black font-bold text-sm hover:bg-[#d9ff33] active:scale-[0.99] transition-all disabled:opacity-50"
               >
                 {refreshing ? 'Loading…' : 'Play again'}
-              </button>
+</button>
             </div>
           </motion.div>
         </div>
@@ -1170,8 +1167,8 @@ export default function Dating() {
           />
           <span className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <CircleUserRound className="w-4 h-4 text-[#CDFF00]" />
-          </span>
-        </button>
+</span>
+</button>
 
         <div className="text-center">
           <h1 className="flex items-center justify-center gap-2 text-lg sm:text-xl font-heading font-black text-white tracking-tight">
@@ -1186,7 +1183,7 @@ export default function Dating() {
           className="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-gray-300 hover:text-[#CDFF00] hover:border-[#CDFF00]/40 transition-colors"
         >
           <MessageCircleMore className="w-4 h-4" />
-        </Link>
+</Link>
       </header>
 
       {!premium ? (
@@ -1210,7 +1207,7 @@ export default function Dating() {
               <Timer className="w-4 h-4 text-[#CDFF00] shrink-0" />
               <span className="text-xs font-bold text-white">Speed Round</span>
               <span className="text-[10px] text-gray-400 ml-auto">{Math.min(SPEED_ROUND_SIZE, deck.length)} faces, 6s each</span>
-            </button>
+</button>
           )}
 
           {/* ── The deck ──────────────────────────────────────────────────── */}
@@ -1230,7 +1227,7 @@ export default function Dating() {
                   className="px-4 py-2 rounded-xl bg-[#CDFF00] text-black text-xs font-bold hover:bg-[#d9ff33] active:scale-95 transition-all"
                 >
                   {deckError ? 'Try again' : 'Preferences'}
-                </button>
+</button>
               </div>
             ) : (
               <>

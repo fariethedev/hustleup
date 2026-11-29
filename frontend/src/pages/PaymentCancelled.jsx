@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { OctagonX, MoveRight } from 'lucide-react';
+import { OctagonX } from 'lucide-react';
 
 /**
  * Where Stripe sends a buyer who backed out of Premium checkout.
@@ -33,14 +33,14 @@ export default function PaymentCancelled() {
             to="/dashboard"
             className="flex-1 px-6 py-3 rounded-full bg-[#CDFF00] text-black text-sm font-bold hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2"
           >
-            Back to dashboard <MoveRight className="w-4 h-4" />
-          </Link>
+            Back to dashboard
+</Link>
           <Link
             to="/explore"
             className="flex-1 px-6 py-3 rounded-full border border-white/15 text-white text-sm font-bold hover:bg-white/5 hover:border-white/30 transition-all inline-flex items-center justify-center"
           >
             Keep browsing
-          </Link>
+</Link>
         </div>
       </motion.div>
     </div>

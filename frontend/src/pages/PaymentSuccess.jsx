@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Gem, Loader, BadgeCheck, CircleAlert, MoveRight } from 'lucide-react';
+import { Gem, Loader, BadgeCheck, CircleAlert } from 'lucide-react';
 import { subscriptionsApi } from '../api/client';
 import { invalidateSellerAccess } from '../hooks/useSellerAccess';
 
@@ -100,14 +100,14 @@ export default function PaymentSuccess() {
               to={state.status === 'active' ? '/payouts' : '/dashboard'}
             className="flex-1 px-6 py-3 rounded-full bg-[#CDFF00] text-black text-sm font-bold hover:brightness-110 active:scale-95 transition-all inline-flex items-center justify-center gap-2"
           >
-              {state.status === 'active' ? 'Set up seller payments' : 'Go to dashboard'} <MoveRight className="w-4 h-4" />
-          </Link>
+              {state.status === 'active' ? 'Set up seller payments' : 'Go to dashboard'}
+</Link>
           <Link
             to="/explore"
             className="flex-1 px-6 py-3 rounded-full border border-white/15 text-white text-sm font-bold hover:bg-white/5 hover:border-white/30 transition-all inline-flex items-center justify-center"
           >
             Explore
-          </Link>
+</Link>
         </div>
       </motion.div>
     </div>

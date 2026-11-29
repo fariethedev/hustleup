@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Users, Plus, Check, MapPin, X, Loader, ImageUp, Search, ArrowUpRight } from 'lucide-react';
+import { Users, Plus, Check, MapPin, X, Loader, ImageUp, Search } from 'lucide-react';
 import { communitiesApi, dispatchToast } from '../api/client';
 import SmartImage from './SmartImage';
 import UploadPreview from './UploadPreview';
@@ -95,13 +95,13 @@ export default function CommunityPanel({ onChanged, onSelect, selectedId }) {
               <div className="flex items-start gap-3">
                 <button type="button" onClick={() => onSelect?.(community)} aria-label={`Open ${community.name}`} className="h-12 w-12 shrink-0 overflow-hidden rounded-2xl bg-white/5"><SmartImage src={community.imageUrl} alt="" fallbackIcon={Users} className="h-full w-full object-cover" /></button>
                 <div className="min-w-0 flex-1">
-                  <button type="button" onClick={() => onSelect?.(community)} className="flex min-h-6 w-full items-center gap-1 text-left text-sm font-semibold text-white hover:underline"><span className="break-words">{community.name}</span><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-gray-500" /></button>
+                  <button type="button" onClick={() => onSelect?.(community)} className="flex min-h-6 w-full items-center gap-1 text-left text-sm font-semibold text-white hover:underline"><span className="break-words">{community.name}</span></button>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400"><span>{community.memberCount || 0} {community.memberCount === 1 ? 'member' : 'members'}</span>{community.city && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{community.city}</span>}</div>
                 </div>
                 {community.ownedByCurrentUser ? <span className="flex min-h-11 items-center text-xs font-semibold text-[#CDFF00]">Your group</span> : (
                   <button type="button" disabled={busyIds.includes(community.id)} onClick={() => toggleMembership(community)} aria-label={`${community.joinedByCurrentUser ? 'Leave' : 'Join'} ${community.name}`} className={`flex min-h-11 min-w-20 shrink-0 items-center justify-center gap-1 rounded-full px-3 text-sm font-semibold disabled:opacity-50 ${community.joinedByCurrentUser ? 'border border-white/15 text-gray-300 hover:bg-white/5' : 'bg-[#CDFF00] text-black hover:bg-[#e0ff4d]'}`}>
                     {busyIds.includes(community.id) ? <Loader className="h-4 w-4 animate-spin" /> : community.joinedByCurrentUser ? <Check className="h-3.5 w-3.5" /> : null}{community.joinedByCurrentUser ? 'Joined' : 'Join'}
-                  </button>
+</button>
                 )}
               </div>
               {community.description && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-400">{community.description}</p>}

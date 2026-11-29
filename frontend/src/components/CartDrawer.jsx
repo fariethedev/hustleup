@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CircleX, Eraser, CirclePlus, CircleMinus, ShoppingBasket, MoveRight } from 'lucide-react';
+import { CircleX, Eraser, CirclePlus, CircleMinus, ShoppingBasket } from 'lucide-react';
 import { lockBodyScroll } from '../utils/lockBodyScroll';
 import SmartImage from './SmartImage';
 import {
@@ -114,7 +114,7 @@ export default function CartDrawer() {
                 className="w-12 h-12 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all group"
               >
                 <CircleX className="w-6 h-6 text-gray-500 group-hover:text-white group-hover:rotate-90 transition-all duration-300" />
-              </button>
+</button>
             </div>
 
             {/* Items */}
@@ -183,7 +183,7 @@ export default function CartDrawer() {
                             className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all border border-white/5 active:scale-90"
                           >
                             <CircleMinus className="w-3.5 h-3.5 text-white" />
-                          </button>
+</button>
                           <span className="text-white font-black text-sm w-6 text-center tabular-nums">{item.quantity}</span>
                           <button
                             onClick={() =>
@@ -192,7 +192,7 @@ export default function CartDrawer() {
                             className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all border border-white/5 active:scale-90"
                           >
                             <CirclePlus className="w-3.5 h-3.5 text-white" />
-                          </button>
+</button>
                         </div>
                       </div>
 
@@ -202,7 +202,7 @@ export default function CartDrawer() {
                         className="self-start w-8 h-8 rounded-xl bg-red-500/10 hover:bg-red-500/20 flex items-center justify-center transition-colors"
                       >
                         <Eraser className="w-4 h-4 text-red-400" />
-                      </button>
+</button>
                     </motion.div>
                   ))
                 )}
@@ -226,7 +226,7 @@ export default function CartDrawer() {
                   </div>
                   <span className="text-white text-2xl font-black">
                     {formatPrice(convertedTotal, displayCurrency)}
-                  </span>
+</span>
                 </div>
                 <p className="-mt-2 text-[10px] text-gray-600 font-bold leading-relaxed">
                   Conversion is an estimate. Delivery is added at checkout. Shops and currencies are checked out separately.
@@ -235,14 +235,13 @@ export default function CartDrawer() {
                   onClick={checkout}
                   className="w-full py-4 rounded-2xl bg-[#CDFF00] text-black font-black text-xs tracking-widest flex items-center justify-center gap-2 hover:bg-[#d9ff33] transition-all hover:scale-[1.02] active:scale-95 shadow-[0_8px_30px_rgba(205,255,0,0.25)]"
                 >
-                  Proceed to Checkout <MoveRight className="w-4 h-4" />
-                </button>
+                  Proceed to Checkout
+</button>
               </div>
             )}
           </motion.div>
         )}
       </AnimatePresence>
-
     </>
   );
 }
