@@ -11,6 +11,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 @Service @RequiredArgsConstructor
 public class SellerSafetyService {
     private final SellerSafetyRepository states;
@@ -19,6 +22,11 @@ public class SellerSafetyService {
     private final ShopRepository shops;
     private final AlgoliaIndexService search;
     public boolean suspended(UUID id) { return states.existsBySellerIdAndSuspendedTrue(id); }
+    public Set<UUID> suspendedAmong(Collection<UUID> ids) {
+        if (ids.isEmpty()) return Set.of();
+        return states.findBySellerIdInAndSuspendedTrue(ids).stream()
+                .map(SellerSafety::getSellerId).collect(Collectors.toSet());
+    }
     public void requireActive(UUID id) {
         if (suspended(id)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seller is suspended");
     }

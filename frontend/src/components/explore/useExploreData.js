@@ -48,13 +48,18 @@ export function useExploreListings({ q = '', type = '', city = '', sort = 'lates
   const products = stores.shops.flatMap(shop => (shop.products || []).map(product => storeListing(shop, product)))
     .filter(item => item.status === 'ACTIVE' && (!city || item.locationCity === city) && (!type || item.listingType === type)
       && matchesSearch(q, item.title, item.description, item.sellerName, item.category));
-  const items = [...result.data, ...products];
+  // Ignore the previous query's response while new filters are loading. Show either
+  // source as soon as it has results instead of waiting for the slower request.
+  const listingsReady = result.key === key;
+  const items = [...(listingsReady ? result.data : []), ...products];
   if (sort === 'latest') items.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
   if (sort === 'price_asc' || sort === 'price_desc') items.sort((a, b) => (convertToPLN(a.price, a.currency) - convertToPLN(b.price, b.currency)) * (sort === 'price_desc' ? -1 : 1));
   if (sort === 'rating') items.sort((a, b) => Number(b.avgRating || 0) - Number(a.avgRating || 0));
-  const listingError = result.key === key && result.error;
-  return { items, loading: result.key !== key || stores.loading, error: listingError && stores.error,
-    partialError: listingError !== stores.error,
+  const listingError = listingsReady && result.error;
+  const pending = !listingsReady || stores.loading;
+  return { items, loading: items.length === 0 && pending, loadingMore: items.length > 0 && pending,
+    error: !pending && listingError && stores.error,
+    partialError: !pending && listingError !== stores.error,
     reload: () => { setRetry((n) => n + 1); stores.reload(); } };
 }
 

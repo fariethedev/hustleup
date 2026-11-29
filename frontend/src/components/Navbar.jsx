@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectUser, selectIsAuthenticated, logout } from '../store/authSlice';
 import { notificationsApi, directMessagesApi } from '../api/client';
 import { selectCartCount, openCart } from '../store/cartSlice';
-import GlobalSearch from './GlobalSearch';
 import { timeAgo } from '../utils/time';
 import { displayName } from '../utils/displayName';
 import PendingSalesButton from './PendingSalesButton';
@@ -13,6 +12,8 @@ import { LogOut, Home, Compass, LayoutDashboard, Send, User, Heart, Layers, Sear
 import { Settings as SettingsIcon } from 'lucide-react';
 import { CreditCard } from 'lucide-react';
 import { uploadUrl } from '../config';
+
+const GlobalSearch = lazy(() => import('./GlobalSearch'));
 
 // Secondary links that don't get their own pill/tab (to avoid crowding the main
 // nav) but still need to be reachable from anywhere via the "More" menu.
@@ -612,7 +613,9 @@ export default function Navbar() {
       </div>
 
       {/* ── GLOBAL SEARCH OVERLAY ── */}
-      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {searchOpen && <Suspense fallback={<div role="status" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 text-white">Opening search…</div>}>
+        <GlobalSearch open onClose={() => setSearchOpen(false)} />
+      </Suspense>}
     </>
   );
 }

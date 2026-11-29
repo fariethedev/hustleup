@@ -1,11 +1,13 @@
 import PremiumBadge from './PremiumBadge';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { motion as Motion } from 'framer-motion';
 import { ShieldCheck, CircleCheck, Navigation, UserRoundPlus, UserRound } from 'lucide-react';
 import { followsApi } from '../api/client';
 import { displayCity } from '../utils/constants';
 import { uploadUrl } from '../config';
+import { selectIsAuthenticated } from '../store/authSlice';
 
 /**
  * A person on HustleSpace, rendered for the Explore rows and the creators browse page.
@@ -15,6 +17,8 @@ import { uploadUrl } from '../config';
  * where there is room for a bio.
  */
 export default function CreatorCard({ user: u, index = 0, variant = 'compact' }) {
+  const isAuthenticated = useSelector(selectIsAuthenticated);
+  const navigate = useNavigate();
   const [following, setFollowing] = useState(false);
   const [requested, setRequested] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,14 +27,14 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
   const [followerCount, setFollowerCount] = useState(null);
 
   useEffect(() => {
-    if (!u?.id) return undefined;
+    if (!u?.id || !isAuthenticated) return undefined;
     let cancelled = false;
     followsApi.counts(u.id)
       .then((r) => { if (!cancelled) setFollowerCount(r.data?.followers ?? 0); })
       .catch(() => { if (!cancelled) setFollowerCount(0); });
     followsApi.relationship(u.id).then(r => { if (!cancelled) { setFollowing(!!r.data.isFollowing); setRequested(!!r.data.followRequested); } }).catch(() => {});
     return () => { cancelled = true; };
-  }, [u?.id]);
+  }, [u?.id, isAuthenticated]);
 
   /** 12800 → "12.8k" — a follower count is social proof, not an exact ledger. */
   const compactCount = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
@@ -38,6 +42,7 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
   const toggleFollow = async (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!isAuthenticated) { navigate('/login'); return; }
     if (busy) return;
     setBusy(true);
     const next = !following && !requested;
@@ -75,7 +80,7 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
 
   if (variant === 'compact') {
     return (
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: '-40px' }}
@@ -83,7 +88,7 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
         className="snap-start shrink-0 w-[132px] flex flex-col items-center text-center"
       >
         <Link to={`/profile/${u.id}`} className="group flex flex-col items-center">
-          <motion.div
+          <Motion.div
             whileHover={{ scale: 1.06 }}
             transition={{ type: 'spring', stiffness: 320, damping: 18 }}
             className="w-20 h-20 rounded-full p-[2px] bg-[#CDFF00]"
@@ -93,7 +98,7 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
                 ? <img src={uploadUrl(u.avatarUrl)} alt={u.fullName} className="w-full h-full object-cover" />
                 : <span className="text-[#00FFFF] font-black text-2xl">{initial}</span>}
             </div>
-          </motion.div>
+          </Motion.div>
 
           <span className="mt-2.5 flex items-center gap-1 text-[11px] font-black text-white leading-tight line-clamp-1 group-hover:text-[#00FFFF] transition-colors">
             {u.fullName} <PremiumBadge active={u.premium} />
@@ -124,12 +129,12 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
         </Link>
 
         {followButton('w-full px-2 py-1.5 text-[9px]')}
-      </motion.div>
+      </Motion.div>
     );
   }
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
@@ -177,6 +182,6 @@ export default function CreatorCard({ user: u, index = 0, variant = 'compact' })
 
         {followButton('mt-4 w-full px-3 py-2 text-[10px]')}
       </Link>
-    </motion.div>
+    </Motion.div>
   );
 }
