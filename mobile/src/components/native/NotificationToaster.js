@@ -9,7 +9,29 @@ import { notificationTarget, typeOf } from '../../utils/notificationRoutes';
 import { usePalette } from '../../theme/ThemeProvider';
 
 const POLL_MS = 10000;
-const SHOW_MS = 5500;
+const SHOW_MS = 4500;
+
+/**
+ * A pop-up is read at a glance, so it gets a short headline for the kind of update and at
+ * most one short line of detail (usually what it is about). The full text stays in the
+ * notifications list.
+ */
+const HEADLINES = {
+  DIRECT_MESSAGE: 'New message', BOOKING_REQUEST: 'New booking', BOOKING_ACCEPTED: 'Booking accepted',
+  BOOKING_COUNTER: 'New counter-offer', OFFER: 'New offer', ORDER: 'Order update', BOOKING: 'Booking update',
+  PAYOUT: 'Payout sent', PROTECTION_CLAIM: 'Problem reported', FOLLOW: 'New follower', FOLLOW_REQUEST: 'Follow request',
+  DATING_MATCH: "It's a match", DATING_SUPER_LIKE: 'Someone super liked you', RENTAL_VIEWING: 'Viewing update',
+  POST: 'New post', REPOST: 'Your post was shared', LISTING: 'Listing update', APPOINTMENT: 'Appointment update',
+};
+const clip = (text, n) => { const t = String(text || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
+// "New order: Hand-made candle" → "Hand-made candle": the part after a colon is usually the subject.
+const subjectOf = n => { const title = String(n.title || ''); const i = title.indexOf(':'); return i > 0 ? title.slice(i + 1) : n.message || ''; };
+const short = n => {
+  const type = String(n.notificationType || n.type || '').toUpperCase();
+  const headline = HEADLINES[type] || clip(String(n.title || 'New notification').split(':')[0], 28);
+  const detail = clip(HEADLINES[type] ? subjectOf(n) : n.message, 44);
+  return { headline, detail: detail && detail !== headline ? detail : '' };
+};
 
 /**
  * In-app notifications that slide up from the bottom, like the toasts on hustlespace.space.
@@ -83,6 +105,7 @@ export default function NotificationToaster() {
 
   if (!current) return null;
   const meta = typeOf(current);
+  const text = short(current);
   const open = () => {
     const target = notificationTarget(current);
     const id = current.id;
@@ -94,15 +117,15 @@ export default function NotificationToaster() {
   return (
     <Animated.View pointerEvents="box-none" {...pan.panHandlers}
       style={{ position: 'absolute', left: 14, right: 14, bottom: Math.max(insets.bottom, 10) + 92, transform: [{ translateY: y }], zIndex: 1000, elevation: 20 }}>
-      <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel={`${current.title || 'Notification'}. ${current.message || ''}`} onPress={open}
+      <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityLabel={`${text.headline}. ${text.detail}`} accessibilityHint="Opens it" onPress={open}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.92 : 1,
           shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } })}>
         <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: meta.color + '26' }}>
           <Feather name={meta.icon} size={19} color={meta.color === '#CDFF00' ? c.accent : meta.color} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={{ color: c.text, fontSize: 15, fontWeight: '800' }}>{current.title || 'New notification'}</Text>
-          {!!current.message && <Text numberOfLines={2} style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{current.message}</Text>}
+          <Text numberOfLines={1} style={{ color: c.text, fontSize: 15, fontWeight: '800' }}>{text.headline}</Text>
+          {!!text.detail && <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>{text.detail}</Text>}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Dismiss" onPress={() => hide(showNext)} hitSlop={10}
           style={{ width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>

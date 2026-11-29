@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../store/authSlice';
 import { notificationsApi, bookingsApi } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import { shortNotification } from '../utils/notificationText';
 import { HeartHandshake, CircleCheck, CircleX, Signature, Loader } from 'lucide-react';
 
 const ACTIONABLE_TYPES = ['BOOKING_REQUEST', 'BOOKING_COUNTER'];
@@ -65,7 +66,7 @@ export default function BookingAlertListener() {
             .reverse()
             .forEach((n) => {
               seenIds.current.add(n.id);
-              showToast(n.title ? `${n.title}${n.message ? ` — ${n.message}` : ''}` : n.message, 'success');
+              showToast(shortNotification(n), 'success');
             });
           // Actionable ones are marked seen too; they get the popup card instead.
           unread.forEach((n) => seenIds.current.add(n.id));
