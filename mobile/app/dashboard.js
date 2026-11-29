@@ -1,12 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Image, Pressable, RefreshControl, View } from 'react-native';
+import { Image, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '../src/components/native/Icon';
 import { bookingsApi, listingsApi, payoutsApi, shopsApi, swapsApi } from '../src/api/client';
 import { useRemote } from '../src/hooks/useRemote';
-import { Copy, fonts, LIME, Notice, Screen, usePalette } from '../src/components/native/Kit';
+import { Notice, Screen, usePalette } from '../src/components/native/Kit';
 import { Group, Row } from '../src/components/native/GroupedList';
 import CreateListingModal from '../src/components/listings/CreateListingModal';
 import { money } from '../src/utils/marketplace';
@@ -18,39 +17,6 @@ const SHOP_PAID = ['PAID', 'FULFILLED'];
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-}
-
-/** Round quick-action button under the earnings card. */
-function Action({ icon, label, onPress, primary }) {
-  const c = usePalette();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 7, opacity: pressed ? 0.75 : 1 })}>
-      <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? LIME : c.card, borderWidth: primary ? 0 : 1, borderColor: c.line }}>
-        <Feather name={icon} size={21} color={primary ? '#111' : c.text} />
-      </View>
-      <Copy style={{ fontSize: 11.5, fontFamily: fonts.medium }} numberOfLines={1}>{label}</Copy>
-    </Pressable>
-  );
-}
-
-/** Small stat tile: number on top, label underneath. */
-function Stat({ label, value, icon, onPress, warn }) {
-  const c = usePalette();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
-      style={({ pressed }) => ({ width: '48%', flexGrow: 1, padding: 14, gap: 10, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: warn ? '#F59E0B66' : c.line, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: warn ? '#F59E0B1F' : c.purpleSoft }}>
-          <Feather name={icon} size={15} color={warn ? '#F59E0B' : c.purple} />
-        </View>
-        
-      </View>
-      <View>
-        <Copy heading style={{ fontSize: 22 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Copy>
-        <Copy muted style={{ fontSize: 12 }}>{label}</Copy>
-      </View>
-    </Pressable>
-  );
 }
 
 export default function Dashboard() {
@@ -101,100 +67,148 @@ export default function Dashboard() {
     !payoutsReady && (listings.length > 0 || shop) && { icon: 'credit-card', label: 'Set up payouts to get paid', subtitle: 'Connect your bank so sales can be paid out', onPress: () => go('/profile/bank') },
   ].filter(Boolean);
 
+  const firstName = user?.fullName?.split(' ')[0] || 'there';
+  const card = { borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.line };
+  const tools = [
+    ['grid', 'Listings', listings.length, () => go('/profile/listings'), '#7D39EB'],
+    ['package', 'Sales', sellerBookings.length + sales.length, selling, '#0284C7'],
+    ['repeat', 'Swaps', pendingSwaps || null, () => go('/swaps'), '#16A34A'],
+    ['chart-column', 'Insights', null, () => go('/profile/insights'), '#D97706'],
+    ['landmark', 'Payouts', payoutsReady ? null : '!', () => go('/profile/bank'), '#DB2777'],
+    ['wallet', 'Earnings', null, () => go('/profile/wallet'), '#0F766E'],
+  ];
+
   return (
     <Screen back title="Dashboard" refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={c.purple} />}>
-      {/* Earnings */}
-      <LinearGradient colors={c.light ? ['#1C1033', '#0E0E10'] : ['#241446', '#0B0B0D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={{ borderRadius: 26, padding: 20, gap: 14, borderWidth: 1, borderColor: '#FFFFFF14' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Copy style={{ color: '#C4B5FD', fontSize: 12.5 }}>{greeting()}, {user?.fullName?.split(' ')[0] || 'there'}</Copy>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#FFFFFF14' }}>
-            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: attention.length ? '#F59E0B' : LIME }} />
-            <Copy style={{ color: '#F5F3FF', fontSize: 11 }}>{attention.length ? `${attention.length} to do` : 'All caught up'}</Copy>
-          </View>
+      {/* Header: who, and the one action sellers take most */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.muted, fontSize: 13 }}>{greeting()}, {firstName}</Text>
+          <Text style={{ color: c.text, fontSize: 24, fontWeight: '800' }} accessibilityRole="header">Your dashboard</Text>
         </View>
-        <View style={{ gap: 2 }}>
-          <Copy style={{ color: '#A1A1AA', fontSize: 11, letterSpacing: 1, fontFamily: fonts.medium }}>TOTAL EARNED</Copy>
-          <Copy heading style={{ color: LIME, fontSize: 32 }} numberOfLines={1} adjustsFontSizeToFit>
-            {earned.length ? earned.map(([cur, v]) => money(v, cur)).join(' · ') : money(0, 'PLN')}
-          </Copy>
-          <Copy style={{ color: '#D4D4D8', fontSize: 12 }}>From completed bookings and paid shop orders</Copy>
-        </View>
-      </LinearGradient>
-
-      {/* Quick actions */}
-      <View style={{ flexDirection: 'row', paddingHorizontal: 4 }}>
-        <Action primary icon="plus" label="Add listing" onPress={() => setCreating(true)} />
-        <Action icon="shopping-bag" label={shop ? 'My shop' : 'Open shop'} onPress={() => go(shop ? '/shop/manage' : '/shop/create')} />
-        <Action icon="package" label="Sales" onPress={selling} />
-        <Action icon="wallet" label="Earnings" onPress={() => go('/profile/wallet')} />
+        <Pressable onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel="Add a listing"
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, height: 44, borderRadius: 22, backgroundColor: c.lime, opacity: pressed ? 0.85 : 1 })}>
+          <Feather name="plus" size={17} color={c.onLime} /><Text style={{ color: c.onLime, fontWeight: '800', fontSize: 14 }}>Add listing</Text>
+        </Pressable>
       </View>
 
       {error && <Notice message={error} onRetry={reload} />}
 
-      {attention.length > 0 && (
-        <Group title="Needs you">
-          {attention.map(a => <Row key={a.label} icon={a.icon} label={a.label} subtitle={a.subtitle} count={a.count} tone="warn" onPress={a.onPress} />)}
-        </Group>
-      )}
+      {/* Earnings */}
+      <Pressable onPress={() => go('/profile/wallet')} accessibilityRole="button" accessibilityLabel="Earnings"
+        style={({ pressed }) => ({ ...card, padding: 18, gap: 12, opacity: pressed ? 0.9 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flex: 1, color: c.muted, fontSize: 13, fontWeight: '700' }}>Total earned</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: attention.length ? '#F59E0B1F' : c.soft }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: attention.length ? '#F59E0B' : c.success }} />
+            <Text style={{ color: attention.length ? '#B45309' : c.text, fontSize: 12, fontWeight: '700' }}>{attention.length ? `${attention.length} to do` : 'All caught up'}</Text>
+          </View>
+        </View>
+        <Text style={{ color: c.text, fontSize: 30, fontWeight: '900' }} numberOfLines={1} adjustsFontSizeToFit>
+          {earned.length ? earned.map(([cur, v]) => money(v, cur)).join(' · ') : money(0, 'PLN')}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={{ flex: 1, color: c.muted, fontSize: 12 }}>From completed bookings and paid shop orders</Text>
+          <Text style={{ color: c.purple, fontSize: 13, fontWeight: '700' }}>View earnings</Text>
+        </View>
+      </Pressable>
 
-      {/* Stats */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Stat label="Active listings" value={listings.length} icon="grid" onPress={() => go('/profile/listings')} />
-        <Stat label="In progress" value={inProgress.length + openShopOrders} icon="truck" onPress={selling} />
-        <Stat label="Needs reply" value={needsReply.length} icon="message-circle" warn={needsReply.length > 0} onPress={selling} />
-        <Stat label="Appointments" value={appointments.length} icon="calendar" onPress={selling} />
+      {/* What needs you, as actionable cards */}
+      {attention.length > 0 && <View style={{ gap: 8 }}>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>Needs you</Text>
+        {attention.map(a => (
+          <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button"
+            style={({ pressed }) => ({ ...card, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderLeftWidth: 4, borderLeftColor: '#F59E0B', opacity: pressed ? 0.85 : 1 })}>
+            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#F59E0B1F', alignItems: 'center', justifyContent: 'center' }}><Feather name={a.icon} size={18} color="#B45309" /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontWeight: '700', fontSize: 14 }}>{a.label}</Text>
+              {!!a.subtitle && <Text style={{ color: c.muted, fontSize: 12 }}>{a.subtitle}</Text>}
+            </View>
+            <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.soft, justifyContent: 'center' }}><Text style={{ color: c.text, fontWeight: '700', fontSize: 12 }}>Open</Text></View>
+          </Pressable>
+        ))}
+      </View>}
+
+      {/* At a glance */}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {[['Live listings', listings.length, () => go('/profile/listings')], ['In progress', inProgress.length + openShopOrders, selling], ['Appointments', appointments.length, selling]].map(([label, value, onPress]) => (
+          <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`}
+            style={({ pressed }) => ({ ...card, flex: 1, padding: 12, gap: 2, opacity: pressed ? 0.85 : 1 })}>
+            <Text style={{ color: c.text, fontSize: 22, fontWeight: '900' }}>{value}</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>{label}</Text>
+          </Pressable>
+        ))}
       </View>
 
-      {appointments.length > 0 && (
-        <Group title="Upcoming appointments" footer="Cash and pay-after bookings: mark them done in Sales once the appointment has happened.">
-          {appointments.slice(0, 5).map(b => (
-            <Row key={b.id} icon="calendar" tone="purple"
-              label={`${new Date(b.scheduledAt).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · ${b.buyerName || b.customerName || 'Customer'}`}
-              subtitle={`${b.ticketTier || b.listingTitle || 'Appointment'} · ${payLabel(b)}`}
-              onPress={() => go('/profile/orders', { view: 'selling', bookingId: String(b.id) })} />
-          ))}
-        </Group>
-      )}
+      {/* Upcoming appointments */}
+      {appointments.length > 0 && <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ flex: 1, color: c.text, fontSize: 17, fontWeight: '800' }}>Upcoming appointments</Text>
+          <Pressable onPress={selling} hitSlop={8}><Text style={{ color: c.purple, fontWeight: '700', fontSize: 13 }}>See all</Text></Pressable>
+        </View>
+        {appointments.slice(0, 4).map(b => {
+          const d = new Date(b.scheduledAt);
+          return (
+            <Pressable key={b.id} onPress={() => go('/profile/orders', { view: 'selling', bookingId: String(b.id) })} accessibilityRole="button"
+              style={({ pressed }) => ({ ...card, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, opacity: pressed ? 0.85 : 1 })}>
+              <View style={{ width: 54, paddingVertical: 6, borderRadius: 14, backgroundColor: c.purpleSoft, alignItems: 'center' }}>
+                <Text style={{ color: c.purple, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' }}>{d.toLocaleDateString([], { weekday: 'short' })}</Text>
+                <Text style={{ color: c.text, fontSize: 18, fontWeight: '900', lineHeight: 22 }}>{d.getDate()}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 1 }}>
+                <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }} numberOfLines={1}>{d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {b.buyerName || b.customerName || 'Customer'}</Text>
+                <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>{b.ticketTier || b.listingTitle || 'Appointment'}</Text>
+              </View>
+              <View style={{ paddingHorizontal: 8, height: 24, borderRadius: 12, justifyContent: 'center', backgroundColor: b.paymentMethod === 'CASH' ? '#16A34A1A' : c.soft }}>
+                <Text style={{ color: b.paymentMethod === 'CASH' ? '#15803D' : c.text, fontSize: 11, fontWeight: '700' }}>{payLabel(b)}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>}
 
       {/* Shop */}
       {shop ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Manage ${shop.name}`} onPress={() => go('/shop/manage')}
-          style={({ pressed }) => ({ borderRadius: 24, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.9 : 1 })}>
-          {shop.bannerUrl
-            ? <Image source={{ uri: mediaUrl(shop.bannerUrl) }} style={{ width: '100%', height: 96 }} />
-            : <LinearGradient colors={['#7D39EB', '#3B1D7A']} style={{ height: 96 }} />}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Copy heading style={{ fontSize: 16 }} numberOfLines={1}>{shop.name}</Copy>
-              <Copy muted style={{ fontSize: 12 }} numberOfLines={1}>{[shop.category, `${shop.productCount ?? 0} products`, shop.published === false && 'Hidden'].filter(Boolean).join(' · ')}</Copy>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => go('/shop/[userId]', { userId: shop.ownerId, shopId: shop.id })} style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, borderWidth: 1, borderColor: c.line, justifyContent: 'center' }}>
-              <Copy style={{ fontSize: 12.5, fontFamily: fonts.medium }}>View</Copy>
-            </Pressable>
+          style={({ pressed }) => ({ ...card, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, opacity: pressed ? 0.9 : 1 })}>
+          <View style={{ width: 56, height: 56, borderRadius: 14, overflow: 'hidden', backgroundColor: c.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
+            {shop.bannerUrl ? <Image source={{ uri: mediaUrl(shop.bannerUrl) }} style={{ width: '100%', height: '100%' }} /> : <Feather name="store" size={22} color={c.purple} />}
           </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '800' }} numberOfLines={1}>{shop.name}</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>{[`${shop.productCount ?? 0} products`, shop.published === false ? 'Hidden' : 'Live'].join(' · ')}</Text>
+          </View>
+          <View style={{ paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: c.soft, justifyContent: 'center' }}><Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>Manage</Text></View>
         </Pressable>
       ) : data && (
         <Pressable accessibilityRole="button" onPress={() => go('/shop/create')}
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, backgroundColor: c.purpleSoft, borderWidth: 1, borderColor: c.purple + '55', opacity: pressed ? 0.85 : 1 })}>
-          <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-            <Feather name="shopping-bag" size={20} color="#151A00" />
-          </View>
+          style={({ pressed }) => ({ ...card, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: c.purpleSoft, borderColor: c.purple + '40', opacity: pressed ? 0.9 : 1 })}>
+          <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}><Feather name="store" size={20} color={c.onLime} /></View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Copy heading style={{ fontSize: 15 }}>Open your free shop</Copy>
-            <Copy muted style={{ fontSize: 12 }}>A storefront for products or bookable services, paid straight to your bank.</Copy>
+            <Text style={{ color: c.text, fontSize: 15, fontWeight: '800' }}>Open your free shop</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>A storefront for products or bookable services, paid straight to your bank.</Text>
           </View>
-          
         </Pressable>
       )}
 
-      <Group title="Selling">
-        <Row icon="grid" label="My listings" count={listings.length} tone="purple" onPress={() => go('/profile/listings')} />
-        <Row icon="package" label="Sales and appointments" count={sellerBookings.length + sales.length} onPress={selling} />
-        <Row icon="repeat" label="Swaps" count={pendingSwaps} tone="purple" onPress={() => go('/swaps')} />
-        <Row icon="trending-up" label="Insights" onPress={() => go('/profile/insights')} />
-        <Row icon="landmark" label="Payouts" value={payoutsReady ? 'Connected' : 'Not set up'} tone={payoutsReady ? 'accent' : 'warn'} onPress={() => go('/profile/bank')} />
-      </Group>
+      {/* Tools */}
+      <View style={{ gap: 8 }}>
+        <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>Tools</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {tools.map(([icon, label, badge, onPress, tint]) => (
+            <Pressable key={label} onPress={onPress} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge}` : label}
+              style={({ pressed }) => ({ ...card, width: '31%', flexGrow: 1, alignItems: 'center', gap: 8, paddingVertical: 14, opacity: pressed ? 0.85 : 1 })}>
+              <View>
+                <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: tint + '1F', alignItems: 'center', justifyContent: 'center' }}><Feather name={icon} size={19} color={tint} /></View>
+                {badge != null && badge !== 0 && <View style={{ position: 'absolute', top: -5, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: badge === '!' ? '#F59E0B' : c.lime, borderWidth: 2, borderColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: badge === '!' ? '#FFF' : c.onLime, fontSize: 10, fontWeight: '900' }}>{badge}</Text>
+                </View>}
+              </View>
+              <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
 
       {events.length > 0 && (
         <Group title="Event doors" footer="Scan guests' tickets at the door.">
