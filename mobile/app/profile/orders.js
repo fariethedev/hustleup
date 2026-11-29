@@ -16,36 +16,75 @@ import { ClaimActions } from '../../src/components/trust/TrustWidgets';
 
 const reasons = [['NOT_RECEIVED', 'Not received'], ['DAMAGED', 'Arrived damaged'], ['NOT_AS_DESCRIBED', 'Not as described'], ['OTHER', 'Something else']];
 /**
- * Delivery progress as a vertical timeline, like a courier app: done steps are filled, the
- * current one is highlighted, the rest are dimmed. Built from the same step list sellers pick
- * from, so the two can never disagree.
+ * Where an order is, from purchase to "it arrived", as a vertical timeline. Each step says
+ * what happened (or what happens next) and who does it, so a buyer always knows where
+ * their order is and what, if anything, they need to do. Appointments get their own steps:
+ * a haircut is booked and done, not shipped and delivered.
  */
-function OrderTimeline({ order, colors }) {
+const STEP_COPY = {
+  PREPARING: ['Being prepared', 'The seller is getting your order ready.', 'Get it ready, then mark it shipped or ready to collect.'],
+  SHIPPED: ['Shipped', 'On its way to you.', 'Sent. Add the tracking number so the buyer can follow it.'],
+  OUT_FOR_DELIVERY: ['Out for delivery', 'Arriving today.', 'Out for delivery.'],
+  READY_FOR_PICKUP: ['Ready to collect', 'Waiting for you to collect it.', 'Waiting for the buyer to collect.'],
+  DELIVERED: ['Delivered', 'Check it, then confirm below that it arrived.', 'Delivered. Waiting for the buyer to confirm.'],
+  COLLECTED: ['Collected', 'Check it, then confirm below that you have it.', 'Collected. Waiting for the buyer to confirm.'],
+};
+const fmt = d => (d ? new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null);
+
+function orderSteps(order, buyer) {
   const f = order.fulfilment || {};
-  const steps = deliverySteps[f.shippingMethod] || deliverySteps.NONE;
-  const paid = ['PAID', 'TRANSFERRED'].includes(order.paymentStatus) || ['PAID', 'FULFILLED', 'COMPLETED'].includes(order.status);
-  const confirmed = !!f.buyerConfirmedAt;
-  const reached = confirmed ? steps.length - 1 : Math.max(steps.indexOf(f.fulfilmentStatus), paid ? 0 : -1);
-  const when = { SHIPPED: f.shippedAt, DELIVERED: f.deliveredAt, COLLECTED: f.deliveredAt };
-  const all = [...steps, 'RECEIVED'];
+  const paid = ['PAID', 'TRANSFERRED', 'SUCCEEDED'].includes(order.paymentStatus) || ['PAID', 'FULFILLED', 'COMPLETED'].includes(order.status);
+  const confirmed = !!f.buyerConfirmedAt || order.status === 'COMPLETED';
+  const appointment = order.kind === 'booking' && (!!order.availabilitySlotId || (!!order.scheduledAt && (!f.shippingMethod || f.shippingMethod === 'NONE')) || ['CASH', 'AFTER'].includes(order.paymentMethod));
+  const steps = [{ key: 'ORDERED', title: appointment ? 'Booked' : 'Ordered', desc: appointment ? `For ${fmt(order.scheduledAt) || 'a time to be confirmed'}.` : 'Your order has been placed.', at: order.createdAt, done: true }];
+
+  if (appointment) {
+    const happened = order.scheduledAt && new Date(order.scheduledAt) < new Date();
+    if (order.paymentMethod === 'CASH') steps.push({ key: 'PAY', title: 'Pay in cash', desc: buyer ? 'Pay the seller in person at the appointment.' : 'The customer pays you in cash at the appointment.', done: confirmed });
+    else if (order.paymentMethod === 'AFTER') steps.push({ key: 'PAY', title: 'Pay after', desc: buyer ? 'Pay in the app once the appointment is done.' : 'The customer pays in the app after the appointment.', done: paid });
+    else steps.push({ key: 'PAY', title: paid ? 'Paid' : 'Payment', desc: paid ? 'Held safely until the appointment is done.' : 'Pay to lock in your time.', done: paid });
+    steps.push({ key: 'APPT', title: 'Appointment', desc: order.scheduledAt ? fmt(order.scheduledAt) : 'Time to be confirmed by the seller.', done: !!happened || confirmed });
+    steps.push({ key: 'DONE', title: 'Done', desc: confirmed ? (buyer ? 'All done. Leave a review if you have a moment.' : 'Completed.') : buyer ? 'Marked done once the appointment has happened.' : 'Mark it done once the appointment has happened.', done: confirmed });
+  } else {
+    steps.push({ key: 'PAID', title: paid ? 'Paid' : 'Waiting for payment', desc: paid ? (buyer ? 'Your money is held safely until you confirm it arrived.' : 'Paid. The money is held until the buyer confirms.') : buyer ? 'Finish paying to send your order to the seller.' : 'Waiting for the buyer to pay.', done: paid });
+    const method = f.shippingMethod && deliverySteps[f.shippingMethod] ? f.shippingMethod : 'NONE';
+    const flow = method === 'DIGITAL' || method === 'NONE' ? ['DELIVERED'] : deliverySteps[method].filter(st => st !== 'CONFIRMED');
+    const reachedIndex = confirmed ? flow.length - 1 : flow.indexOf(f.fulfilmentStatus);
+    const when = { SHIPPED: f.shippedAt, DELIVERED: f.deliveredAt, COLLECTED: f.deliveredAt };
+    flow.forEach((st, i) => {
+      const copy = st === 'DELIVERED' && method === 'DIGITAL' ? ['Sent', 'Check your messages or email for your item.', 'Sent to the buyer.'] : STEP_COPY[st] || [orderLabel(st), '', ''];
+      let desc = buyer ? copy[1] : copy[2];
+      if (st === 'SHIPPED' && f.trackingNumber) desc = `${f.carrier || 'Tracking'} ${f.trackingNumber}`;
+      if (st === 'SHIPPED' && !f.shippedAt && f.estimatedDelivery) desc += ` Estimated ${new Date(f.estimatedDelivery).toLocaleDateString()}.`;
+      steps.push({ key: st, title: copy[0], desc, at: when[st], done: paid && i <= reachedIndex });
+    });
+    steps.push({ key: 'RECEIVED', title: buyer ? 'You confirmed it arrived' : 'Buyer confirmed', desc: confirmed ? (buyer ? 'Thanks. The seller is paid.' : 'The payment is released to you.') : buyer ? 'Confirm once you have it and it is as described.' : 'The payment is released once the buyer confirms.', at: f.buyerConfirmedAt, done: confirmed });
+  }
+  const current = steps.findIndex(st => !st.done);
+  return steps.map((st, i) => ({ ...st, current: i === current }));
+}
+
+function OrderTimeline({ order, colors, buyer }) {
+  const steps = orderSteps(order, buyer);
   return (
-    <View style={{ gap: 0, paddingLeft: 2 }}>
-      {all.map((step, i) => {
-        const done = step === 'RECEIVED' ? confirmed : i <= reached;
-        const current = step === 'RECEIVED' ? false : i === reached && !confirmed;
-        const color = done ? colors.accent : colors.line;
+    <View style={{ paddingLeft: 2 }} accessibilityRole="list">
+      {steps.map((st, i) => {
+        const last = i === steps.length - 1;
+        const tone = st.done ? colors.accent : st.current ? colors.text : colors.line;
         return (
-          <View key={step} style={{ flexDirection: 'row', gap: 12, minHeight: 34 }}>
+          <View key={st.key} style={{ flexDirection: 'row', gap: 12 }} accessibilityLabel={`${st.title}${st.done ? ', done' : st.current ? ', next' : ''}. ${st.desc}`}>
             <View style={{ alignItems: 'center', width: 22 }}>
-              <View style={{ width: current ? 22 : 16, height: current ? 22 : 16, borderRadius: 11, backgroundColor: done ? colors.accent : colors.card, borderWidth: 2, borderColor: color, alignItems: 'center', justifyContent: 'center', marginTop: current ? 0 : 3 }}>
-                {done && <Feather name="check" size={current ? 13 : 10} color="#111" />}
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: st.done ? colors.accent : colors.card, borderWidth: 2, borderColor: tone, alignItems: 'center', justifyContent: 'center' }}>
+                {st.done ? <Feather name="check" size={12} color={colors.onAccent} /> : st.current ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text }} /> : null}
               </View>
-              {i < all.length - 1 && <View style={{ width: 2, flex: 1, backgroundColor: i < reached || (confirmed && i < all.length - 1) ? colors.accent : colors.line, marginVertical: 2 }} />}
+              {!last && <View style={{ width: 2, flex: 1, minHeight: 18, backgroundColor: st.done && steps[i + 1].done ? colors.accent : colors.line, marginVertical: 2 }} />}
             </View>
-            <View style={{ flex: 1, paddingBottom: 8 }}>
-              <Text style={{ color: done ? colors.text : colors.muted, fontWeight: current ? '800' : '600', textTransform: 'capitalize' }}>{step === 'RECEIVED' ? 'Receipt confirmed' : orderLabel(step)}</Text>
-              {!!when[step] && done && <Text style={{ color: colors.muted, fontSize: 12 }}>{new Date(when[step]).toLocaleString()}</Text>}
-              {current && step !== 'DELIVERED' && step !== 'COLLECTED' && !!f.estimatedDelivery && <Text style={{ color: colors.muted, fontSize: 12 }}>Estimated delivery {new Date(f.estimatedDelivery).toLocaleDateString()}</Text>}
+            <View style={{ flex: 1, paddingBottom: last ? 0 : 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={{ flex: 1, color: st.done || st.current ? colors.text : colors.muted, fontWeight: st.current ? '800' : '700', fontSize: 14 }}>{st.title}</Text>
+                {!!st.at && st.done && <Text style={{ color: colors.muted, fontSize: 11 }}>{fmt(st.at)}</Text>}
+              </View>
+              {!!st.desc && (st.done || st.current) && <Text style={{ color: colors.muted, fontSize: 12.5, lineHeight: 18 }}>{st.desc}</Text>}
             </View>
           </View>
         );
@@ -61,7 +100,7 @@ export default function OrdersScreen() {
   const params = useLocalSearchParams();
   const user = useSelector(state => state.auth.user);
   const light = usePalette().light;
-  const colors = light ? { bg: '#F7F7F5', card: '#FFF', text: '#171717', muted: '#666', line: '#DDD', accent: '#526B00' } : { bg: '#080808', card: '#151515', text: '#FFF', muted: '#AAA', line: '#333', accent: '#CDFF00' };
+  const colors = light ? { bg: '#F5F6F3', card: '#FFF', text: '#18181B', muted: '#52525B', line: '#E4E4E7', accent: '#7D39EB', onAccent: '#FFFFFF' } : { bg: '#0E0E10', card: '#1B1B1F', text: '#F5F5F7', muted: '#B4B4BC', line: '#34343A', accent: '#CDFF00', onAccent: '#151A00' };
   const [orders, setOrders] = useState([]);
   const [claims, setClaims] = useState([]);
   const [claimsReady, setClaimsReady] = useState(false);
@@ -196,7 +235,7 @@ export default function OrdersScreen() {
       {[['credit-card', 'Payment', state.paid ? 'Payment received' : orderLabel(order.paymentStatus || order.status)],
         ['truck', 'Delivery', orderLabel(order.fulfilment?.fulfilmentStatus)],
         ['shield', 'Seller payout', state.payout]].map(([icon, label, value]) => <View key={label} style={s.row}><Feather name={icon} size={20} color={colors.accent} /><View style={{ flex: 1 }}><Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: colors.text, textTransform: 'capitalize', marginTop: 3 }}>{value}</Text></View></View>)}
-      {state.paid && state.active && <OrderTimeline order={order} colors={colors} />}
+      {state.active && <OrderTimeline order={order} colors={colors} buyer={state.buyer} />}
       {!!order.fulfilment?.trackingNumber && <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Text selectable style={{ color: colors.muted, flex: 1 }}>{order.fulfilment.carrier || 'Tracking'} · {order.fulfilment.trackingNumber}</Text>
         {!!order.fulfilment.trackingUrl && /^https:\/\//.test(order.fulfilment.trackingUrl) && <Pressable accessibilityRole="link" onPress={() => WebBrowser.openBrowserAsync(order.fulfilment.trackingUrl)}><Text style={{ color: colors.accent, fontWeight: '700' }}>Track parcel</Text></Pressable>}

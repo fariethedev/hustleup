@@ -61,8 +61,8 @@ public class BookingDto {
 
     // Payment status only — the raw Stripe paymentIntentId/transferId are internal
     // reconciliation details and are deliberately not exposed to the client.
-    private String paymentStatus;
-    private String paymentMethod; // IN_APP | AFTER | CASH      // PENDING / AWAITING_PAYMENT / PAID / TRANSFERRED / REFUNDED / FAILED
+    private String paymentStatus; // PENDING / AWAITING_PAYMENT / PAID / TRANSFERRED / REFUNDED / FAILED
+    private String paymentMethod; // IN_APP | AFTER | CASH
 
     /**
      * Delivery: how this is being sent, what postage cost, and where it has got to.
