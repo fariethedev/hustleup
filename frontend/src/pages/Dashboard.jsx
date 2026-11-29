@@ -495,52 +495,51 @@ export default function Dashboard() {
               two don't mix with overflow-x-auto — a centred row that overflows clips its own
               start with no way to scroll back to it). `sm:` and up is the original layout,
               unchanged. */}
-          <div className="flex items-center justify-start sm:flex-wrap sm:justify-center gap-x-3 gap-y-2.5 mb-5 pb-4 border-b border-white/5 overflow-x-auto overscroll-x-contain sm:overflow-visible scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
-            {tabGroups.filter((g) => g.tabs.length > 0).map((group, gi) => (
-              <div key={group.key} className="flex items-center gap-2 shrink-0">
-                {gi > 0 && <div className="w-px h-5 bg-white/10 mr-1 shrink-0" />}
-                {/* Only worth labelling once there is more than one group to tell apart. */}
-                {tabGroups.filter((g) => g.tabs.length > 0).length > 1 && (
-                  <span className="hidden sm:inline text-[8px] font-black tracking-[0.18em] text-gray-600 mr-0.5">
-                    {group.label}
-</span>
-                )}
-                {group.tabs.map((t) => {
-                  const Icon = t.icon;
-                  const isActive = tab === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      onClick={() => setTab(t.id)}
-                      className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-4 py-2 rounded-lg text-[9px] font-black tracking-[0.2em] transition-all border ${
-                        isActive
-                          ? 'bg-[#CDFF00] text-black border-[#CDFF00] shadow-[0_0_20px_rgba(205,255,0,0.15)]'
-                          : 'bg-white/5 border-white/5 text-gray-400 hover:text-white hover:border-white/20'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      {t.label}
-                      {t.count > 0 && (
-                        <span className={`ml-1 inline-flex items-center justify-center h-4 min-w-[16px] px-1 rounded font-black text-[8px] ${
-                          isActive ? 'bg-black text-[#CDFF00]' : 'bg-gray-800 text-gray-300'
-                        }`}>
-                          {t.count}
-</span>
-                      )}
-</button>
-                  );
-                })}
-              </div>
-            ))}
-            <div className="w-px h-5 bg-white/10 mx-1.5 shrink-0" />
+          {/* Tabs, grouped: each group's label sits above its buttons, every button is the
+              same height, everything is left-aligned, and Post new sits at the far end.
+              On phones the groups scroll sideways in one line. */}
+          <div className="mb-6 pb-4 border-b border-white/10 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex items-end gap-5 overflow-x-auto overscroll-x-contain scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible">
+              {tabGroups.filter((g) => g.tabs.length > 0).map((group) => (
+                <div key={group.key} className="flex flex-col gap-1.5 shrink-0">
+                  <span className="text-[11px] font-semibold text-gray-500 pl-0.5">{group.label}</span>
+                  <div className="flex items-center gap-2">
+                    {group.tabs.map((t) => {
+                      const Icon = t.icon;
+                      const isActive = tab === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setTab(t.id)}
+                          aria-pressed={isActive}
+                          className={`shrink-0 whitespace-nowrap inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-[13px] font-semibold border transition-colors ${
+                            isActive
+                              ? 'bg-[#CDFF00] text-black border-[#CDFF00]'
+                              : 'bg-white/[0.04] border-white/10 text-gray-300 hover:text-white hover:border-white/25'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          {t.label}
+                          {t.count > 0 && (
+                            <span className={`inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-md text-[11px] font-bold ${
+                              isActive ? 'bg-black/80 text-[#CDFF00]' : 'bg-white/10 text-gray-200'
+                            }`}>
+                              {t.count}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
             {isSeller && (
-              <Link to="/create" className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#CDFF00] text-black font-black tracking-widest text-[9px] hover:bg-[#E0FF4D] transition-all">
-                <CirclePlus className="w-3.5 h-3.5" /> Post New
-</Link>
+              <Link to="/create" className="shrink-0 self-start lg:self-auto inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-[#CDFF00] text-black text-[13px] font-semibold hover:brightness-105 transition">
+                <CirclePlus className="w-4 h-4" /> Post new
+              </Link>
             )}
-            <Link to={`/profile/${user?.id}`} className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg glass border border-white/10 text-white font-bold tracking-widest text-[9px] hover:bg-white/5 transition-all">
-              <Cog className="w-3.5 h-3.5" /> Settings
-</Link>
           </div>
 
           {/* Points at the Shop tab rather than onboarding — that's where a storefront is
