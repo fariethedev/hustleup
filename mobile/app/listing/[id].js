@@ -200,6 +200,8 @@ export default function Listing() {
       </ScrollView>}
 
       <View style={{ padding: 16, gap: 16 }}>
+        {/* Who is selling, straight under the photos. */}
+        {sellerCard}
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: colors.purpleSoft, justifyContent: 'center' }}><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '700' }}>{categoryLabel(listing.listingType)}</Text></View>
@@ -272,7 +274,6 @@ export default function Listing() {
         {own && <View style={{ padding: 14, borderRadius: 16, backgroundColor: colors.card, gap: 8 }}><Text style={{ color: colors.muted }}>This is your {event ? 'event' : 'listing'}.</Text>{event && <Button onPress={() => router.push('/events/' + listing.id + '/door')}>Guest list & scanner</Button>}</View>}
         {!!(cartError || cart.storageError) && <Notice message={cartError || cart.storageError} />}
 
-        {sellerCard}
         {purchasable && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 2 }}>
           <Feather name="shield" size={11} color={colors.muted} />
           <Text style={{ color: colors.muted, fontSize: 10 }}>Buyer protection — payment held until you confirm receipt.</Text>
