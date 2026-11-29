@@ -293,7 +293,6 @@ export default function Home() {
       <section className="home-hero" aria-labelledby="home-hero-heading">
         <div className="home-hero-inner">
           <div className="home-hero-copy">
-            <p className="home-hero-eyebrow"><span aria-hidden="true" /> YOUR COMMUNITY, ALL IN ONE PLACE</p>
             <h1 id="home-hero-heading">Good things<br /><em>start locally.</em></h1>
             <p className="home-hero-description">Discover independent shops, book services and find what you need from people in your community.</p>
             <div className="home-hero-actions">
