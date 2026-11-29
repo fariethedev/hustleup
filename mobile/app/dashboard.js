@@ -9,10 +9,9 @@ import { Notice, Screen, usePalette } from '../src/components/native/Kit';
 import { Group, Row } from '../src/components/native/GroupedList';
 import CreateListingModal from '../src/components/listings/CreateListingModal';
 import { money } from '../src/utils/marketplace';
+import { sellerRevenue } from '../src/utils/revenue';
 import { mediaUrl } from '../src/utils/media';
 
-const SALE_DONE = ['COMPLETED'];
-const SHOP_PAID = ['PAID', 'FULFILLED'];
 
 function greeting() {
   const h = new Date().getHours();
@@ -48,10 +47,9 @@ export default function Dashboard() {
     .filter(b => ['BOOKED', 'ACCEPTED', 'PAID'].includes(b.status) && b.scheduledAt && Date.parse(b.scheduledAt) > now - 3600000)
     .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
   const payLabel = b => (b.paymentMethod === 'CASH' ? 'Cash at appointment' : b.paymentMethod === 'AFTER' ? 'Pays after' : b.paymentStatus === 'PAID' || b.paymentStatus === 'SUCCEEDED' ? 'Paid in app' : 'Awaiting payment');
-  const earnedByCurrency = {};
-  sellerBookings.filter(b => SALE_DONE.includes(b.status)).forEach(b => { earnedByCurrency[b.currency || 'PLN'] = (earnedByCurrency[b.currency || 'PLN'] || 0) + Number(b.agreedPrice || 0); });
-  sales.filter(o => SHOP_PAID.includes(o.status)).forEach(o => { earnedByCurrency[o.currency || 'PLN'] = (earnedByCurrency[o.currency || 'PLN'] || 0) + Number(o.totalPrice || 0); });
-  const earned = Object.entries(earnedByCurrency);
+  const revenue = sellerRevenue(sellerBookings, sales);
+  const earned = Object.entries(revenue.total);
+  const held = Object.entries(revenue.held);
   const payoutsReady = !!data?.payouts?.payoutsEnabled;
   const pendingSwaps = (Array.isArray(data?.swaps) ? data.swaps : []).filter(s => s.status === 'PENDING').length;
   const openShopOrders = sales.filter(o => o.status === 'PAID').length;
@@ -108,7 +106,9 @@ export default function Dashboard() {
           {earned.length ? earned.map(([cur, v]) => money(v, cur)).join(' · ') : money(0, 'PLN')}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ flex: 1, color: c.muted, fontSize: 12 }}>From completed bookings and paid shop orders</Text>
+          <Text style={{ flex: 1, color: c.muted, fontSize: 12 }} numberOfLines={2}>
+            {held.length ? `${held.map(([cur, v]) => money(v, cur)).join(' · ')} held until buyers confirm` : revenue.count ? `From ${revenue.count} paid ${revenue.count === 1 ? 'sale' : 'sales'}` : 'Your sales will show here once paid'}
+          </Text>
           <Text style={{ color: c.purple, fontSize: 13, fontWeight: '700' }}>View earnings</Text>
         </View>
       </Pressable>

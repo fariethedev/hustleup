@@ -11,6 +11,7 @@ import SellerUpgrade, { SellerUpgradeButton } from '../components/SellerUpgrade'
 import { bookingsApi, listingsApi, notificationsApi, availabilityApi, payoutsApi, ticketsApi, reviewsApi, shopsApi, feedbackApi, claimsApi, dispatchToast } from '../api/client';
 import { ClaimActions } from '../components/TrustWidgets';
 import { BOOKING_STATUS_MAP, LISTING_TYPES, POLISH_CITIES, formatPrice } from '../utils/constants';
+import { bookingRevenue, sellerRevenue } from '../utils/revenue';
 import { ChevronDown, Cog, CirclePlus, Archive, ClipboardCheck, CircleCheck, CircleX, MessagesSquare, ListChecks, Boxes, BellDot, ChartLine, CalendarRange, SquarePen, Building2, Eraser, CircleSlash, Building, WalletCards, ShieldPlus, ShieldX, TicketCheck, QrCode, Sparkle, Forklift, Box, Speech, CircleUser, Store, Activity } from 'lucide-react';
 import HeroBrief from '../components/HeroBrief';
 import ShopManager from '../components/ShopManager';
@@ -262,7 +263,8 @@ export default function Dashboard() {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
   };
 
-  const salesBookings = bookings.filter((b) => b.role === 'seller' && b.status === 'COMPLETED');
+  // A sale counts from the moment it is paid, not only once the buyer confirms it arrived.
+  const salesBookings = bookings.filter((b) => b.role === 'seller' && bookingRevenue(b));
   // Completed transactions this user still owes a review on -- as the BUYER only.
   //
   // Sellers are no longer nagged to rate buyers. That rating went almost nowhere: what a
@@ -272,7 +274,13 @@ export default function Dashboard() {
   // a sale completes instead.
   const awaitingReview = bookings.filter(
     (b) => b.status === 'COMPLETED' && b.reviewedByMe === false && b.role !== 'seller');
-  const totalRevenue = salesBookings.reduce((sum, b) => sum + (b.agreedPrice || 0), 0);
+  const revenue = sellerRevenue(salesBookings, shopSales);
+  const sumText = (byCurrency) => {
+    const parts = Object.entries(byCurrency);
+    return parts.length ? parts.map(([cur, v]) => formatPrice(v, cur)).join(' · ') : formatPrice(0, 'PLN');
+  };
+  const revenueText = sumText(revenue.total);
+  const heldText = Object.keys(revenue.held).length ? sumText(revenue.held) : null;
 
   // Storefront orders still owing somebody something. Counts work outstanding rather than
   // orders in total: an order the buyer already has needs nothing from either side, and
@@ -460,7 +468,8 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
               <button onClick={() => setTab('sales')} className="text-left rounded-2xl border border-[#CDFF00]/25 bg-gradient-to-br from-[#CDFF00]/[0.12] to-transparent p-4 hover:bg-[#CDFF00]/10 transition-colors">
                 <p className="text-[9px] font-black tracking-[0.18em] text-[#CDFF00]/70">Revenue</p>
-                <p className="text-lg font-black text-[#CDFF00] mt-0.5 truncate">{formatPrice(totalRevenue, 'PLN')}</p>
+                <p className="text-lg font-black text-[#CDFF00] mt-0.5 truncate">{revenueText}</p>
+                {heldText && <p className="text-[11px] text-gray-400 mt-0.5 truncate">{heldText} held until buyers confirm</p>}
 </button>
               <button onClick={() => { setBookingView('needsReply'); setTab('bookings'); }} className={`text-left rounded-2xl border p-4 transition-colors ${
                 pendingRequests.length > 0
@@ -1063,11 +1072,12 @@ export default function Dashboard() {
                   <div className="glass rounded-2xl p-5 border border-[#CDFF00]/20 flex items-center justify-between">
                     <div>
                       <p className="text-[9px] font-black tracking-widest text-gray-500">Total revenue</p>
-                      <p className="text-2xl font-black text-[#CDFF00] mt-1">{formatPrice(totalRevenue, 'PLN')}</p>
+                      <p className="text-2xl font-black text-[#CDFF00] mt-1">{revenueText}</p>
+                      {heldText && <p className="text-xs text-gray-400 mt-1">{heldText} held until buyers confirm they have it</p>}
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] font-black tracking-widest text-gray-500">Completed sales</p>
-                      <p className="text-2xl font-black text-white mt-1">{salesBookings.length}</p>
+                      <p className="text-[9px] font-black tracking-widest text-gray-500">Paid sales</p>
+                      <p className="text-2xl font-black text-white mt-1">{revenue.count}</p>
                     </div>
                   </div>
 
