@@ -119,4 +119,8 @@ public interface ReviewRepository extends JpaRepository<Review, UUID> {
      */
     @Query("SELECT r.reviewedId, AVG(r.rating), COUNT(r) FROM Review r GROUP BY r.reviewedId")
     List<Object[]> ratingTotalsByUser();
+
+    /** Rating totals for just the sellers displayed in a collection. */
+    @Query("SELECT r.reviewedId, AVG(r.rating), COUNT(r) FROM Review r WHERE r.reviewedId IN :userIds GROUP BY r.reviewedId")
+    List<Object[]> ratingTotalsForUsers(@Param("userIds") java.util.Collection<UUID> userIds);
 }
