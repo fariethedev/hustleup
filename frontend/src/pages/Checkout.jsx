@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useDispatch, useSelector } from 'react-redux';
 import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer } from 'lucide-react';
-import { selectCartItems, removeFromCart, isStorefrontItem, shopItemCheckoutPath } from '../store/cartSlice';
+import { selectCartItems, removeFromCart, isStorefrontItem } from '../store/cartSlice';
 import { bookingsApi, stripeHostedUrl } from '../api/client';
 import { formatPrice } from '../utils/constants';
 import SmartImage from '../components/SmartImage';
@@ -39,11 +39,12 @@ export default function Checkout() {
   // items nobody had ordered or taken money for. They are separated here instead, so the
   // summary only ever promises what the next screen actually charges.
   const [selectedCurrency, setSelectedCurrency] = useState('');
-  const listingItems = items.filter((i) => !isStorefrontItem(i));
-  const currencies = [...new Set(listingItems.map((i) => i.currency || 'PLN'))];
+  // Marketplace listings and shop products are paid for together, in one Stripe payment,
+  // exactly as the app does (POST /bookings/checkout/cart). Shop products used to be split
+  // off here and sent to a separate one-product checkout each.
+  const currencies = [...new Set(items.map((i) => i.currency || 'PLN'))];
   const currency = currencies.includes(selectedCurrency) ? selectedCurrency : currencies[0] || 'PLN';
-  const bookableItems = listingItems.filter((i) => (i.currency || 'PLN') === currency);
-  const shopItems = items.filter(isStorefrontItem);
+  const bookableItems = items.filter((i) => (i.currency || 'PLN') === currency);
 
   // Same arithmetic as the cart selectors, over the payable lines only: price (or the
   // negotiated one) per unit, and postage once per line rather than per unit.
@@ -104,29 +105,33 @@ export default function Checkout() {
     setLoading(true);
     setError(null);
     try {
-      if (bookableItems.length === 0) {
-        throw new Error('Storefront items are bought from their shop page — open the shop to check out.');
-      }
-
-      // One request creates a booking per line and returns a SINGLE Stripe Checkout URL
-      // covering all of them — one redirect, one card charge, however many sellers.
-      const { data } = await bookingsApi.cartCheckout(
-        bookableItems.map((item) => ({
-          listingId: item.listingId,
-          bookingId: item.bookingId,
-          quantity: item.quantity ?? 1,
-        })),
-        // Carried onto every booking this creates. Without it the seller received an order
-        // with no way to contact anyone about it — this form asked for all of it and then
-        // threw it away.
-        {
+      // One request creates a booking per listing line and an order per shop, and returns a
+      // SINGLE Stripe Checkout URL covering all of them: one redirect, one card charge,
+      // however many sellers and shops.
+      const listings = bookableItems.filter((i) => !isStorefrontItem(i)).map((item) => ({
+        listingId: item.listingId,
+        ...(item.bookingId ? { bookingId: item.bookingId } : {}),
+        quantity: item.quantity ?? 1,
+      }));
+      const shops = Object.values(bookableItems.filter(isStorefrontItem).reduce((acc, item) => {
+        const [, shopId, productId] = String(item.listingId).split(':');
+        (acc[shopId] ||= { shopId, items: [] }).items.push({ productId: item.productId || productId, quantity: item.quantity ?? 1 });
+        return acc;
+      }, {}));
+      const { data } = await bookingsApi.checkoutCart({
+        listings,
+        shops,
+        // Carried onto every booking and order this creates, so each seller can reach the buyer.
+        customer: {
           name: customer.fullName,
+          fullName: customer.fullName,
           email: customer.email,
           phone: customer.phone,
           address: customer.address,
           answers,
         },
-      );
+        notes: customer.address ? `Delivery address: ${customer.address}` : '',
+      });
 
       // The bookings now exist, so those lines have done their job — dropping them here
       // stops a back-button press from ordering them twice. If the buyer abandons Stripe,
@@ -222,30 +227,6 @@ export default function Checkout() {
           {error && (
             <div className="mb-4 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-400 text-xs font-bold">
               {error}
-            </div>
-          )}
-
-          {/* Said before the button, not after the charge: these lines cannot be paid for
-              here, and staying silent about them is what made them disappear unbought. */}
-          {shopItems.length > 0 && (
-            <div className="mb-4 p-3 rounded-xl border border-[#CDFF00]/30 bg-[#CDFF00]/[0.07] text-[11px] leading-relaxed">
-              <span className="font-black tracking-widest text-[#CDFF00]">
-                {shopItems.length} storefront {shopItems.length === 1 ? 'item' : 'items'} not included
-</span>
-              <p className="text-gray-400 mt-1">
-                {shopItems.map((i) => i.title).join(', ')} — {shopItems.length === 1 ? 'this is' : 'these are'} sold
-                through {shopItems.length === 1 ? 'its' : 'their'} shop page and {shopItems.length === 1 ? 'is' : 'are'} paid
-                for there. {shopItems.length === 1 ? 'It stays' : 'They stay'} in your basket; the total below covers
-                only what this checkout charges.
-              </p>
-              <div className="mt-3 space-y-2">
-                {shopItems.map((item) => (
-                  <Link key={item.listingId} to={shopItemCheckoutPath(item)} state={{ quantity: item.quantity }}
-                    className="block font-bold text-[#CDFF00] underline">
-                    Checkout {item.title} × {item.quantity}
-</Link>
-                ))}
-              </div>
             </div>
           )}
 

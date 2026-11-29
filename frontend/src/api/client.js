@@ -288,6 +288,8 @@ export const bookingsApi = {
   // `customer` carries the buyer's contact details and their answers to the sellers'
   // own checkout questions onto every booking created. Optional on the wire.
   cartCheckout: (items, customer) => api.post('/bookings/checkout', { items, customer }),
+  // Listings and shop products together: one Stripe payment for the whole basket (same as the app).
+  checkoutCart: (body) => api.post('/bookings/checkout/cart', body),
   // Seller's outstanding sales (INQUIRED / NEGOTIATING / BOOKED) — powers the pending
   // badge and panel. Seller side only; a seller's own purchases are not included.
   pendingSales: () => api.get('/bookings/pending-sales'),
