@@ -16,6 +16,7 @@ import SwapOfferSheet from '../../src/components/listings/SwapOfferSheet';
 import { ReportButton, TraderNotice } from '../../src/components/trust/TrustWidgets';
 import { RentalCosts, ViewingSheet, ViewingSummary, confirmCancelViewing, useViewings } from '../../src/components/listings/RentalViewing';
 import * as WebBrowser from 'expo-web-browser';
+import { SERVICE_TYPES, ServiceBooking, ServiceTimes } from '../../src/components/listings/ServiceBooking';
 
 export default function Listing() {
   const { id } = useLocalSearchParams();
@@ -144,28 +145,29 @@ export default function Listing() {
     } catch (e) { Alert.alert('Offer not sent', errorMessage(e, 'Please try again.')); }
     finally { setOfferBusy(false); }
   };
-  const purchasable = listing && !own && !rental && !luggage && canPurchaseListing(listing);
+  const service = SERVICE_TYPES.includes(listing?.listingType);
+  const purchasable = listing && !own && !rental && !luggage && !service && canPurchaseListing(listing);
   const rentalBar = rental && !own;
   const luggageBar = luggage && !own;
   const sellerAvatar = listing?.sellerAvatarUrl ? mediaUrl(listing.sellerAvatarUrl) : null;
   const messageSeller = () => (user ? router.push({ pathname: '/(tabs)/messages', params: { partnerId: listing.sellerId, partnerName: listing.sellerName || 'Seller' } }) : router.push('/login'));
-  const sellerCard = listing?.sellerId && <View style={{ padding: 14, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 12 }}>
+  const sellerCard = listing?.sellerId && <View style={{ padding: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 12 }}>
     <Pressable onPress={() => router.push('/profile/' + listing.sellerId)} accessibilityRole="button" accessibilityLabel={`${listing.sellerName || 'Seller'}, view profile`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 48, height: 48, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
-        {sellerAvatar ? <Image source={{ uri: sellerAvatar }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: colors.purple, fontWeight: '900', fontSize: 19 }}>{(listing.sellerName || '?')[0].toUpperCase()}</Text>}
+      <View style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
+        {sellerAvatar ? <Image source={{ uri: sellerAvatar }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: colors.purple, fontWeight: '900', fontSize: 15 }}>{(listing.sellerName || '?')[0].toUpperCase()}</Text>}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.muted, fontSize: 12 }}>{event ? 'Organised by' : 'Sold by'}</Text>
-        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }} numberOfLines={1}>{listing.sellerName || 'Community member'}</Text>
+        <Text style={{ color: colors.muted, fontSize: 11 }}>{event ? 'Organised by' : service ? 'Offered by' : 'Sold by'}</Text>
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>{listing.sellerName || 'Community member'}</Text>
         {listing.avgRating > 0 && <Text style={{ color: colors.muted, fontSize: 12 }}>★ {Number(listing.avgRating).toFixed(1)}{listing.reviewCount ? ` · ${listing.reviewCount} reviews` : ''}</Text>}
       </View>
       <Text style={{ color: colors.purple, fontSize: 13, fontWeight: '700' }}>Profile</Text>
     </Pressable>
     {!own && <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Pressable onPress={messageSeller} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+      <Pressable onPress={messageSeller} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
         <Feather name="message-circle" size={16} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>Message</Text>
       </Pressable>
-      <Pressable onPress={follow} disabled={followingBusy} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 44, borderRadius: 22, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: relationship?.isFollowing || relationship?.followRequested ? colors.soft : colors.lime, opacity: pressed || followingBusy ? 0.7 : 1 })}>
+      <Pressable onPress={follow} disabled={followingBusy} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: relationship?.isFollowing || relationship?.followRequested ? colors.soft : colors.lime, opacity: pressed || followingBusy ? 0.7 : 1 })}>
         <Feather name={relationship?.isFollowing ? 'check' : 'user-plus'} size={16} color={relationship?.isFollowing || relationship?.followRequested ? colors.text : colors.onLime} />
         <Text style={{ color: relationship?.isFollowing || relationship?.followRequested ? colors.text : colors.onLime, fontWeight: '800', fontSize: 14 }}>{relationship?.isFollowing ? 'Following' : relationship?.followRequested ? 'Requested' : 'Follow'}</Text>
       </Pressable>
@@ -254,6 +256,7 @@ export default function Listing() {
           </View>}
           <Text style={{ color: colors.muted, fontSize: 12 }}>Payment is held until you confirm your items arrived.</Text>
         </View>}
+        {service && (own ? <ServiceTimes listing={listing} /> : <ServiceBooking listing={listing} user={user} />)}
         {rental && <RentalCosts listing={listing} />}
         {rental && <ViewingSummary data={viewings.data} own={own} onBook={openViewing} onCancel={() => confirmCancelViewing(listing.id, viewings.reload)} />}
         {!!listing.sellerId && <TraderNotice sellerId={listing.sellerId} />}
@@ -262,8 +265,7 @@ export default function Listing() {
         {event && !!data.tickets?.length && <TouchableOpacity onPress={() => router.push('/tickets')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.purpleSoft }}><Feather name="credit-card" size={18} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800', flex: 1 }}>You have {data.tickets.length} ticket(s) — open wallet</Text></TouchableOpacity>}
         {data.ticketError && <Notice message="Could not check your existing tickets." onRetry={reload} />}
 
-        {!own && !unavailable && !event && !rental && (listing.negotiable || listing.swapEnabled) && <View style={{ flexDirection: 'row', gap: 10 }}>
-          {!!listing.negotiable && <TouchableOpacity onPress={() => (user ? setOfferOpen(true) : router.push('/login'))} style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Feather name="tag" size={15} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '700' }}>Make an offer</Text></TouchableOpacity>}
+        {!own && !unavailable && !event && !rental && !!listing.swapEnabled && <View style={{ flexDirection: 'row', gap: 10 }}>
           {!!listing.swapEnabled && <TouchableOpacity onPress={() => (user ? setSwapOpen(true) : router.push('/login'))} style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.purple, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Feather name="repeat" size={15} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800' }}>Offer a swap</Text></TouchableOpacity>}
         </View>}
 

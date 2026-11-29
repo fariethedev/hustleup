@@ -100,7 +100,9 @@ public class BookingController {
         // service (optional) — which item on a service listing's menu is being booked
         // ("Skin fade"). Named only; the price is looked up from the listing server-side.
         String service = body.get("service") instanceof String s && !s.isBlank() ? s : null;
-        return ResponseEntity.ok(bookingService.create(listingId, offeredPrice, scheduledAt, availabilitySlotId, quantity, joinRequest, service));
+        // paymentMethod (optional, appointments) — IN_APP, AFTER or CASH.
+        String paymentMethod = body.get("paymentMethod") instanceof String pm ? pm : null;
+        return ResponseEntity.ok(bookingService.create(listingId, offeredPrice, scheduledAt, availabilitySlotId, quantity, joinRequest, service, paymentMethod));
     }
 
     /**

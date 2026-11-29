@@ -63,6 +63,10 @@
 .discover-skeleton span:last-child { width: 45%; }
 .discover-pagination { display: grid; place-items: center; gap: 10px; margin-top: 28px; }
 .discover-pagination p { color: var(--ink-muted); font-size: 12px; }
+/* With a mouse or trackpad a sideways-only row hides categories; wrap them instead. */
+@media (min-width: 768px) {
+  .discover-chip-row { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+}
 /* Tablets (iPad portrait and small laptops): three across, not four. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .discover-container { padding: 28px 24px 56px; }

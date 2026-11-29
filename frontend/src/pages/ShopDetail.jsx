@@ -7,7 +7,7 @@ import { listingsApi, followsApi } from '../api/client';
 import { displayCity, formatPrice } from '../utils/constants';
 import { selectUser, selectIsAuthenticated } from '../store/authSlice';
 import { useToast } from '../context/ToastContext';
-import { Sparkle, Navigation, MoveLeft, Box, Forward, ThumbsUp, SquarePen, ClipboardCheck, MessagesSquare } from 'lucide-react';
+import { Sparkle, Navigation, MoveLeft, Box, Forward, SquarePen, ClipboardCheck, Heart } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import SmartImage from '../components/SmartImage';
 import ListingCard from '../components/ListingCard';
@@ -164,10 +164,6 @@ export default function ShopDetail() {
             fallbackClassName="opacity-40"
           />
         </Motion.div>
-        <div
-          className="absolute inset-0 opacity-25 pointer-events-none"
-          style={{ background: `radial-gradient(circle at 30% 20%, ${shop.accentColor || '#CDFF00'} 0%, transparent 60%)` }}
-        />
         
         {/* Dynamic Multi-layered Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/40 to-transparent" />
@@ -184,10 +180,10 @@ export default function ShopDetail() {
         <div className="absolute top-4 sm:top-6 left-0 right-0 max-w-7xl mx-auto px-4 sm:px-12 flex items-center justify-between gap-2 z-20">
           <Link
             to="/explore/shops"
-            aria-label="All shops"
+            aria-label="Back to all shops"
             className="flex items-center justify-center gap-2 h-10 w-10 sm:w-auto sm:px-5 rounded-2xl bg-black/70 backdrop-blur-md border border-white/15 text-white font-black text-[10px] tracking-widest hover:scale-105 transition-all active:scale-95 shrink-0"
           >
-            <MoveLeft className="w-4 h-4 shrink-0" /> <span className="hidden sm:inline">All shops</span>
+            <MoveLeft className="w-4 h-4 shrink-0" /> <span className="hidden sm:inline">Back to all shops</span>
           </Link>
           <div className="flex gap-2 shrink-0">
             {/* The owner gets a direct route to the editor from their own storefront —
@@ -210,36 +206,21 @@ export default function ShopDetail() {
             >
               <Forward className="w-4 h-4" />
             </button>
-            {/* Messaging the owner is one action, so it is one button, here with the other
-                two rather than a panel of its own down the sidebar. It used to be a full
-                "Run by" card — avatar, name, city, glow and a full-width button — which is a
-                lot of page to spend on a link to a chat, and on mobile it sat above the
-                products a shopper came for. The owner is still one tap away: the name in the
-                hero links to their profile. */}
-            {!isOwner && (
-              <Link
-                to={`/dm/${shop.ownerId}`}
-                aria-label={`Message ${shop.ownerName || 'the owner'}`}
-                title={`Message ${shop.ownerName || 'the owner'}`}
-                className="w-10 h-10 rounded-2xl bg-black/70 backdrop-blur-md border border-white/15 flex items-center justify-center hover:scale-110 transition-transform active:scale-95"
-              >
-                <MessagesSquare className="w-4 h-4" />
-              </Link>
-            )}
             {/* Hidden on your own shop: following yourself is not a thing. */}
             {!isOwner && (
               <button
                 onClick={toggleFollowShop}
                 disabled={followBusy}
-                aria-label={following ? 'Unfollow this shop' : followRequested ? 'Cancel follow request' : 'Follow this shop'}
+                aria-label={following ? 'Unlike this shop' : followRequested ? 'Cancel like' : 'Like this shop'}
+                title={following ? 'Liked' : 'Like'}
                 aria-pressed={following}
                 className={`w-10 h-10 rounded-2xl backdrop-blur-md border flex items-center justify-center hover:scale-110 transition-transform active:scale-95 disabled:opacity-50 ${
                   following
-                    ? 'bg-[#FF00FF]/20 border-[#FF00FF]/50 text-[#FF00FF]'
+                    ? 'bg-[#FF4E8E]/20 border-[#FF4E8E]/50 text-[#FF4E8E]'
                     : 'bg-black/70 border-white/15 text-white'
                 }`}
               >
-                <ThumbsUp className={`w-4 h-4 ${following ? 'fill-[#FF00FF]' : ''}`} />
+                <Heart className={`w-4 h-4 ${following ? 'fill-[#FF4E8E]' : ''}`} />
               </button>
             )}
           </div>
