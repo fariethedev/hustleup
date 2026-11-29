@@ -45,6 +45,8 @@ public class ShopController {
     private final ShopRepository shopRepository;
     private final com.hustleup.marketplace.safety.SellerSafetyService sellerSafety;
     private final ShopProductRepository productRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hustleup.marketplace.shop.repository.ShopAnnouncementRepository announcementRepository;
     private final ShopService shopService;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
@@ -213,6 +215,7 @@ public class ShopController {
     public ResponseEntity<Void> delete(@PathVariable String idOrSlug) {
         Shop shop = requireOwned(idOrSlug);
         productRepository.deleteByShopId(shop.getId());
+        if (announcementRepository != null) announcementRepository.deleteByShopId(shop.getId());
         shopRepository.delete(shop);
         return ResponseEntity.noContent().build();
     }

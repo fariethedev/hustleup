@@ -12,6 +12,7 @@ import { mediaUrl } from '../../utils/media';
 import { storeListing } from '../../utils/discovery';
 import { ListingCard } from '../native/DiscoveryCards';
 import ShopHighlights from '../native/ShopHighlights';
+import ShopAnnouncements from './ShopAnnouncements';
 import FloatingCart from '../native/FloatingCart';
 import { usePalette, BackButton } from '../native/Kit';
 
@@ -167,6 +168,8 @@ export default function Storefront({ shopId }) {
         </View>
 
         <View style={{ paddingHorizontal: 16, paddingTop: 18, gap: 22 }}>
+          <ShopAnnouncements key={`news-${shop.id}`} shopId={shop.id} />
+
           {(!!shop.tagline || !!shop.description) && <View style={{ gap: 6 }}>
             <Text style={{ color: c.text, fontSize: 17, fontWeight: '800' }}>About</Text>
             {!!shop.tagline && <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', lineHeight: 21 }}>{shop.tagline}</Text>}

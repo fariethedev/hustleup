@@ -8,6 +8,7 @@ import { shopsApi } from '../../src/api/client';
 import { usePalette, BackButton } from '../../src/components/native/Kit';
 import { errorMessage, money, needsPayouts } from '../../src/utils/marketplace';
 import { promptPayouts } from '../../src/utils/payoutsPrompt';
+import ShopAnnouncements from '../../src/components/listings/ShopAnnouncements';
 import { mediaUrl, pickCroppedPhoto, uploadAsset } from '../../src/utils/media';
 
 const DELIVERY = [['COURIER', 'Courier', 'truck'], ['PARCEL_LOCKER', 'Locker', 'package'], ['PICKUP', 'Pickup', 'map-pin'], ['DIGITAL', 'Digital', 'download']];
@@ -180,7 +181,7 @@ export default function ManageShop() {
 
   if (loading || !shop) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.purple} /></SafeAreaView>;
   const products = shop.products || [];
-  const tabs = [shop.appointmentBased && ['services', 'Services', services.length], ['products', 'Products', products.length], ['details', 'Details']].filter(Boolean);
+  const tabs = [shop.appointmentBased && ['services', 'Services', services.length], ['products', 'Products', products.length], ['news', 'Updates'], ['details', 'Details']].filter(Boolean);
   const upcoming = id => (slotsBy[id] || []).filter(s => new Date(s.startTime) > new Date() && !s.booked);
 
   return (
@@ -292,6 +293,8 @@ export default function ManageShop() {
             );
           })}
         </>}
+
+        {tab === 'news' && <ShopAnnouncements shopId={shop.id} owner />}
 
         {tab === 'details' && details && <>
           <Pressable onPress={changeBanner} accessibilityRole="button" accessibilityLabel="Change cover photo" style={{ height: 160, borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>

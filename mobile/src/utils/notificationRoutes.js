@@ -24,6 +24,7 @@ export const TYPES = {
   ORDER: { icon: 'shopping-bag', color: '#CDFF00', group: 'orders', hint: 'Track your order', go: () => '/profile/orders' },
   APPOINTMENT: { icon: 'calendar', color: '#38BDF8', group: 'orders', hint: 'View appointment', go: () => '/dashboard' },
   PAYOUT: { icon: 'credit-card', color: '#22C55E', group: 'orders', hint: 'View payouts', go: () => '/profile/wallet' },
+  SHOP_ANNOUNCEMENT: { icon: 'megaphone', color: '#7D39EB', group: 'social', hint: 'Open the shop', go: n => n.referenceId ? { pathname: '/shop/[userId]', params: { userId: 'shop', shopId: String(n.referenceId) } } : null },
   PROTECTION_CLAIM: { icon: 'shield', color: '#EF4444', group: 'orders', hint: 'View the claim', go: () => '/profile/orders' },
 };
 export const FALLBACK = { icon: 'bell', color: '#9CA3AF', group: 'other', hint: '', go: null };

@@ -179,6 +179,9 @@ export const listingsApi = {
 // created it — these endpoints are the only way shops exist, there is no static shop data.
 // Reads are public; every write is ownership-checked server-side in ShopController.
 export const shopsApi = {
+  announcements: (idOrSlug) => api.get(`/shops/${idOrSlug}/announcements`),
+  postAnnouncement: (idOrSlug, message) => api.post(`/shops/${idOrSlug}/announcements`, { message }),
+  deleteAnnouncement: (idOrSlug, announcementId) => api.delete(`/shops/${idOrSlug}/announcements/${announcementId}`),
   browse: () => api.get('/shops'),
   // Accepts a UUID or the readable slug.
   getById: (idOrSlug) => api.get(`/shops/${idOrSlug}`),

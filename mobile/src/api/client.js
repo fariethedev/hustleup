@@ -331,6 +331,9 @@ export const bookingsApi = {
 };
 
 export const shopsApi = {
+  announcements: (idOrSlug) => api.get(`/shops/${idOrSlug}/announcements`),
+  postAnnouncement: (idOrSlug, message) => api.post(`/shops/${idOrSlug}/announcements`, { message }),
+  deleteAnnouncement: (idOrSlug, announcementId) => api.delete(`/shops/${idOrSlug}/announcements/${announcementId}`),
   create: (data) => api.post('/shops', data),
   /** 204 with an empty body when the user has no shop yet. */
   mine: () => api.get('/shops/me'),

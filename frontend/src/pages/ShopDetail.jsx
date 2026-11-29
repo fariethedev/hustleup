@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import SmartImage from '../components/SmartImage';
 import ListingCard from '../components/ListingCard';
 import ShopHighlights from '../components/ShopHighlights';
+import ShopAnnouncements from '../components/ShopAnnouncements';
 import { storeListing } from '../utils/storeListings';
 import ShopReviews from '../components/ShopReviews';
 import AppointmentBooking from '../components/AppointmentBooking';
@@ -278,6 +279,7 @@ export default function ShopDetail() {
 
       {/* Main Content Area */}
       <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <ShopAnnouncements key={`news-${shop.id}`} shopId={shop.id} isOwner={isOwner} />
         <ShopHighlights key={shop.id} shop={shop} isOwner={isOwner} />
         <div className={`grid gap-6 lg:gap-10 items-start ${isOwner ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ''}`}>
 
