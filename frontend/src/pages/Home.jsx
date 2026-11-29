@@ -310,9 +310,7 @@ export default function Home() {
           <div className="home-hero-visual">
             <div className="home-hero-image">
               <img src={heroImage} alt="A local shop owner shows a handmade mug to a customer" width="1536" height="1024" fetchPriority="high" />
-              <div className="home-hero-image-label"><span aria-hidden="true">✦</span><p>Made by people.<br /><strong>Found by you.</strong></p></div>
             </div>
-            <div className="home-hero-note"><span className="home-hero-note-icon" aria-hidden="true"><Handshake size={21} /></span><p><strong>Meet your community</strong><br />Real people, local possibilities.</p><Link to="/explore/shops" aria-label="Discover local shops"><MoveRight aria-hidden="true" size={21} /></Link></div>
           </div>
         </div>
       </section>
