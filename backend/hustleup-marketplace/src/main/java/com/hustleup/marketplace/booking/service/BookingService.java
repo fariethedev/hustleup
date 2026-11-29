@@ -263,6 +263,13 @@ public class BookingService {
      *
      * @param type drives the frontend's negotiation popup — see {@link #notifyInApp}
      */
+    /** IN_APP, AFTER or CASH; anything else (or nothing) means paying in the app now. */
+    private static String paymentMethodOf(String raw) {
+        if (raw == null) return "IN_APP";
+        String v = raw.trim().toUpperCase(java.util.Locale.ROOT);
+        return "CASH".equals(v) || "AFTER".equals(v) ? v : "IN_APP";
+    }
+
     private void notifyEverywhere(UUID userId, String title, String message, String type, UUID referenceId) {
         notifyInApp(userId, title, message, type, referenceId);
         // NotificationEmailRelay and NotificationPushRelay deliver the email and the push
@@ -326,6 +333,14 @@ public class BookingService {
     public BookingDto create(UUID listingId, BigDecimal offeredPrice, LocalDateTime scheduledAt,
                               UUID availabilitySlotId, Integer quantity, boolean joinRequest,
                               String serviceName) {
+        return create(listingId, offeredPrice, scheduledAt, availabilitySlotId, quantity, joinRequest, serviceName, null);
+    }
+
+    /** As above, with how the buyer will pay for an appointment (IN_APP, AFTER or CASH). */
+    @Transactional
+    public BookingDto create(UUID listingId, BigDecimal offeredPrice, LocalDateTime scheduledAt,
+                              UUID availabilitySlotId, Integer quantity, boolean joinRequest,
+                              String serviceName, String requestedPaymentMethod) {
         User buyer = getCurrentUser(); // resolve authenticated buyer from Spring Security context
         // A booking is a real charge (or a request that becomes one), so it is the actual
         // moment buying needs a reachable address, not the moment of registering. Checked
@@ -391,8 +406,20 @@ public class BookingService {
                     // an event, the service on a service listing.
                     .ticketTier(serviceLabel)
                     .status(BookingStatus.BOOKED)
+                    .paymentMethod(paymentMethodOf(requestedPaymentMethod))
                     .build();
-            return enrichDto(bookingRepository.save(booking));
+            // Cash is settled in person, so nothing is collected online for it.
+            if ("CASH".equals(booking.getPaymentMethod())) booking.setPaymentStatus("CASH");
+            Booking saved = bookingRepository.save(booking);
+            String how = switch (saved.getPaymentMethod()) {
+                case "CASH" -> "They will pay you in cash at the appointment.";
+                case "AFTER" -> "They will pay in the app after the appointment.";
+                default -> "Payment is being taken in the app now.";
+            };
+            notifyEverywhere(listing.getSellerId(), "New appointment: " + bookedWhat,
+                    "Booked for " + slot.getStartTime().toString().replace('T', ' ') + ". " + how,
+                    "BOOKING_REQUEST", saved.getId());
+            return enrichDto(saved);
         }
 
         // ── Event ticket purchase ────────────────────────────────────────────────────────
@@ -529,6 +556,7 @@ public class BookingService {
                 .quantity(qty)
                 .ticketTier(serviceLabel)
                 .status(BookingStatus.INQUIRED) // explicitly start at INQUIRED (formal request sent)
+                .paymentMethod(paymentMethodOf(requestedPaymentMethod))
                 .build();
 
         Booking saved = bookingRepository.save(booking);

@@ -39,6 +39,10 @@ export default function ListingDetail() {
 
   // HAIR_BEAUTY/SKILL: seller-defined appointment slots
   const [slots, setSlots] = useState([]);
+  // How the buyer pays for an appointment: card now, card after the appointment, or cash.
+  const [payMethod, setPayMethod] = useState('IN_APP');
+  const [prefDate, setPrefDate] = useState('');
+  const [prefTime, setPrefTime] = useState('');
   const [selectedSlotId, setSelectedSlotId] = useState(null);
   const [slotBooking, setSlotBooking] = useState(false);
   const [swapOpen, setSwapOpen] = useState(false);
@@ -46,7 +50,6 @@ export default function ListingDetail() {
   // the booking from the listing's own menu, never from a number the page sends.
   const [selectedService, setSelectedService] = useState(null);
   // No open slots: the buyer asks for a time instead, and the seller confirms.
-  const [preferredTime, setPreferredTime] = useState('');
   const [requesting, setRequesting] = useState(false);
 
   // EVENT: ticket purchase + event update posts
@@ -134,24 +137,6 @@ export default function ListingDetail() {
     setTimeout(() => setAddedToCart(false), 2000);
   };
 
-  const handleNegotiate = () => {
-    if (!listing) return;
-    // The actual Booking isn't created until the buyer names a price in the DM's offer
-    // strip (see submitOffer in DirectMessages.jsx) — this just hands that strip the
-    // listing to negotiate over.
-    navigate(`/dm/${listing.sellerId}`, {
-      state: {
-        listing: {
-          id: listing.id,
-          title: listing.title,
-          price: listing.price,
-          currency: listing.currency,
-        },
-        prefillMessage: `Hi! I'm interested in "${listing.title}" (${formatPrice(listing.price, listing.currency)}). Can we negotiate?`,
-      },
-    });
-  };
-
   const handleBookSlot = async () => {
     if (!selectedSlotId) return;
     setSlotBooking(true);
@@ -164,12 +149,19 @@ export default function ListingDetail() {
       const booking = await bookingsApi.create({
         listingId: listing.id,
         availabilitySlotId: selectedSlotId,
+        paymentMethod: payMethod,
         ...(selectedService ? { service: selectedService } : {}),
       });
       setSlots((prev) => prev.map((s) => (s.id === selectedSlotId ? { ...s, booked: true } : s)));
       setSelectedSlotId(null);
 
       const bookingId = booking.data?.id;
+      if (payMethod !== 'IN_APP') {
+        showToast(payMethod === 'CASH'
+          ? 'Appointment booked. Pay the seller in cash when you arrive.'
+          : 'Appointment booked. You will pay in the app after your appointment.');
+        return;
+      }
       if (bookingId) {
         const session = await bookingsApi.checkoutSession(bookingId);
         const url = session.data?.checkoutUrl || session.data?.url;
@@ -199,12 +191,14 @@ export default function ListingDetail() {
     if (!currentUser) { navigate('/login'); return; }
     setRequesting(true);
     try {
+      const when = prefDate ? `${prefDate}T${prefTime || '12:00'}` : '';
       await bookingsApi.create({
         listingId: listing.id,
+        paymentMethod: payMethod,
         ...(selectedService ? { service: selectedService } : {}),
-        ...(preferredTime ? { scheduledAt: preferredTime } : {}),
+        ...(when ? { scheduledAt: when } : {}),
       });
-      setPreferredTime('');
+      setPrefDate(''); setPrefTime('');
       showToast('Request sent — the seller will confirm your time. Nothing is charged until then.');
     } catch (e) {
       showToast(e.response?.data?.error || e.response?.data?.message || 'Could not send the request', 'error');
@@ -693,6 +687,22 @@ export default function ListingDetail() {
                   </div>
                 )}
 
+                {/* How to pay: chosen before booking, for every appointment. */}
+                {!isSeller && isServiceType && (
+                  <div className="mb-4">
+                    <h4 className="text-xs font-semibold text-gray-400 mb-2">How would you like to pay?</h4>
+                    <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Payment method">
+                      {[['IN_APP', 'Pay now', 'Card, held until done'], ['AFTER', 'Pay after', 'Card, once it is done'], ['CASH', 'Cash', 'At the appointment']].map(([value, label, hint]) => (
+                        <button key={value} type="button" role="radio" aria-checked={payMethod === value} onClick={() => setPayMethod(value)}
+                          className={`rounded-xl border px-2.5 py-2.5 text-left transition-colors ${payMethod === value ? 'border-[#CDFF00] bg-[#CDFF00]/10' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}>
+                          <span className="block text-sm font-semibold text-white">{label}</span>
+                          <span className="block text-[11px] text-gray-400 leading-tight mt-0.5">{hint}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {!isSeller && showSlotPicker && (
                   <div className="space-y-3">
                     <h4 className="text-xs font-semibold text-gray-400">Pick a time</h4>
@@ -728,7 +738,7 @@ export default function ListingDetail() {
                         <CalendarRange className="w-4 h-4" />
                       )}
                       {selectedSlotId
-                        ? `Book${chosenService ? ` ${chosenService.name}` : ''} — ${formatPrice(servicePrice, listing.currency)}`
+                        ? `${payMethod === 'IN_APP' ? 'Book and pay' : 'Book'}${chosenService ? ` ${chosenService.name}` : ''} · ${formatPrice(servicePrice, listing.currency)}`
                         : 'Pick a time to book'}
                     </button>
                   </div>
@@ -738,18 +748,17 @@ export default function ListingDetail() {
                     goods block — Add to cart, Buy now, item swaps — for a haircut. */}
                 {!isSeller && isServiceType && !showSlotPicker && (
                   <div className="space-y-2.5">
-                    <label className="block">
+                    <div>
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 mb-1.5">
-                        <CalendarClock className="w-3.5 h-3.5" /> Preferred time <span className="text-gray-600 font-bold">(optional)</span>
+                        <CalendarClock className="w-3.5 h-3.5" /> Preferred day and time <span className="text-gray-600 font-bold">(optional)</span>
                       </span>
-                      <input
-                        type="datetime-local"
-                        value={preferredTime}
-                        min={nowLocal}
-                        onChange={(e) => setPreferredTime(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm outline-none focus:border-[#CDFF00] [color-scheme:dark]"
-                      />
-                    </label>
+                      <div className="grid grid-cols-[1fr_auto] gap-2">
+                        <input type="date" aria-label="Preferred day" value={prefDate} min={nowLocal.slice(0, 10)} onChange={(e) => setPrefDate(e.target.value)}
+                          className="h-11 w-full min-w-0 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm outline-none focus:border-[#CDFF00] [color-scheme:dark]" />
+                        <input type="time" aria-label="Preferred time" value={prefTime} step={900} onChange={(e) => setPrefTime(e.target.value)} disabled={!prefDate}
+                          className="h-11 w-[120px] px-3 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm outline-none focus:border-[#CDFF00] disabled:opacity-40 [color-scheme:dark]" />
+                      </div>
+                    </div>
                     <button
                       onClick={handleRequestAppointment}
                       disabled={requesting}
@@ -762,16 +771,10 @@ export default function ListingDetail() {
                       )}
                       Request{chosenService ? ` ${chosenService.name}` : ' appointment'} — {formatPrice(servicePrice, listing.currency)}
                     </button>
-                    {listing.negotiable && (
-                      <button
-                        onClick={handleNegotiate}
-                        className="w-full py-2.5 rounded-xl border border-[#CDFF00]/40 text-[#CDFF00] font-black text-[11px] tracking-[0.2em] flex items-center justify-center gap-2 hover:bg-[#CDFF00]/10 transition-all"
-                      >
-                        <BadgeDollarSign className="w-4 h-4" /> Negotiate via DM
-                      </button>
-                    )}
                     <p className="text-[10px] text-gray-500 text-center leading-relaxed">
-                      Nothing is charged yet. The seller confirms the time, then you pay to lock it in.
+                      {payMethod === 'CASH' ? 'The seller confirms the time; you pay them in cash at the appointment.'
+                        : payMethod === 'AFTER' ? 'The seller confirms the time; you pay in the app after the appointment.'
+                        : 'Nothing is charged yet. The seller confirms the time, then you pay to lock it in.'}
                     </p>
                   </div>
                 )}
@@ -1001,15 +1004,6 @@ export default function ListingDetail() {
                     </button>
 
                     {/* Negotiate (only for negotiable listings) */}
-                    {listing.negotiable && (
-                      <button
-                        onClick={handleNegotiate}
-                        className="w-full py-2.5 rounded-xl border border-[#CDFF00]/40 text-[#CDFF00] font-black text-[11px] tracking-[0.2em] flex items-center justify-center gap-2 hover:bg-[#CDFF00]/10 transition-all"
-                      >
-                        <BadgeDollarSign className="w-4 h-4" />
-                        Negotiate via DM
-                      </button>
-                    )}
 
                     {/* Offers do not reserve a listing; the seller must accept the trade. */}
                     {listing.status === 'ACTIVE' && (

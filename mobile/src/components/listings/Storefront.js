@@ -105,10 +105,13 @@ export default function Storefront({ shopId }) {
             : <LinearGradient colors={[c.purple, '#4C1D95']} style={{ flex: 1 }} />}
           <LinearGradient colors={['rgba(0,0,0,0.45)', 'transparent']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 110 }} />
           <View style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <BackButton overlay />
+            <BackButton overlay fallback="/(tabs)/explore" label="Back to all shops" />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {owner && <TouchableOpacity accessibilityLabel="Manage shop" onPress={() => router.push('/shop/manage')} style={roundBtn}><Feather name="pencil" size={18} color="#FFF" /></TouchableOpacity>}
               <TouchableOpacity accessibilityLabel="Share shop" onPress={() => Share.share({ message: `${shop.name} on HustleSpace${shop.tagline ? `: ${shop.tagline}` : ''}` })} style={roundBtn}><Feather name="share-2" size={18} color="#FFF" /></TouchableOpacity>
+              {!owner && <TouchableOpacity accessibilityLabel={following ? 'Unlike shop' : 'Like shop'} accessibilityState={{ selected: !!following }} onPress={toggleFollow} style={roundBtn}>
+                <Feather name="heart" size={18} color={following ? '#FF4E8E' : '#FFF'} fill={following ? '#FF4E8E' : 'none'} />
+              </TouchableOpacity>}
             </View>
           </View>
         </View>

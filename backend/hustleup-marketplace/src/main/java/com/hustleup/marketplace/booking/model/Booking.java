@@ -195,6 +195,15 @@ public class Booking {
     @Builder.Default
     private String paymentStatus = "PENDING";
 
+    /**
+     * How the buyer chose to pay for an appointment: IN_APP (card now, held until done),
+     * AFTER (card in the app once the appointment has happened) or CASH (paid to the seller
+     * in person). Everything that is not an appointment is IN_APP.
+     */
+    @Column(name = "payment_method", length = 16)
+    @Builder.Default
+    private String paymentMethod = "IN_APP";
+
     // --- Delivery ---
     // How this order physically reaches the buyer, and where it has got to. Copied from the
     // listing's shipping choice when the booking is created, then owned by the seller's

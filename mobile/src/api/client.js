@@ -383,6 +383,13 @@ export const notificationsApi = {
   markAllRead: () => api.patch('/notifications/read-all'),
 };
 
+/** Bookable time slots a seller opens on a service listing. Times are local wall-clock ISO. */
+export const availabilityApi = {
+  create: (listingId, startTime, endTime) => api.post('/availability', { listingId, startTime, endTime }),
+  listByListing: (listingId) => api.get(`/availability/listing/${listingId}`),
+  remove: (id) => api.delete(`/availability/${id}`),
+};
+
 export const ticketsApi = {
   my: () => api.get('/tickets/my'),
   getById: id => api.get(`/tickets/${id}`),
