@@ -18,6 +18,10 @@ import { RentalCosts, ViewingSheet, ViewingSummary, confirmCancelViewing, useVie
 import * as WebBrowser from 'expo-web-browser';
 import { SERVICE_TYPES, ServiceBooking, ServiceTimes } from '../../src/components/listings/ServiceBooking';
 
+/**
+ * A listing, photo first: a tall swipeable gallery, then a rounded sheet with the title,
+ * price, seller and details separated by thin dividers, and a sticky bar to buy or book.
+ */
 export default function Listing() {
   const { id } = useLocalSearchParams();
   const router = useRouter(), colors = usePalette();
@@ -151,187 +155,191 @@ export default function Listing() {
   const luggageBar = luggage && !own;
   const sellerAvatar = listing?.sellerAvatarUrl ? mediaUrl(listing.sellerAvatarUrl) : null;
   const messageSeller = () => (user ? router.push({ pathname: '/(tabs)/messages', params: { partnerId: listing.sellerId, partnerName: listing.sellerName || 'Seller' } }) : router.push('/login'));
-  const sellerCard = listing?.sellerId && <View style={{ padding: 12, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 12 }}>
-    <Pressable onPress={() => router.push('/profile/' + listing.sellerId)} accessibilityRole="button" accessibilityLabel={`${listing.sellerName || 'Seller'}, view profile`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
-        {sellerAvatar ? <Image source={{ uri: sellerAvatar }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: colors.purple, fontWeight: '900', fontSize: 15 }}>{(listing.sellerName || '?')[0].toUpperCase()}</Text>}
+  const following = relationship?.isFollowing || relationship?.followRequested;
+
+  // Seller: one compact row. Message as an icon, follow as a pill.
+  const sellerRow = listing?.sellerId && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <Pressable onPress={() => router.push('/profile/' + listing.sellerId)} accessibilityRole="button" accessibilityLabel={`${listing.sellerName || 'Seller'}, view profile`}
+      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}>
+        {sellerAvatar ? <Image source={{ uri: sellerAvatar }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ color: colors.purple, fontWeight: '900', fontSize: 17 }}>{(listing.sellerName || '?')[0].toUpperCase()}</Text>}
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.muted, fontSize: 11 }}>{event ? 'Organised by' : service ? 'Offered by' : 'Sold by'}</Text>
-        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }} numberOfLines={1}>{listing.sellerName || 'Community member'}</Text>
-        {listing.avgRating > 0 && <Text style={{ color: colors.muted, fontSize: 12 }}>★ {Number(listing.avgRating).toFixed(1)}{listing.reviewCount ? ` · ${listing.reviewCount} reviews` : ''}</Text>}
+        <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{listing.sellerName || 'Community member'}</Text>
+        <Text style={{ color: colors.muted, fontSize: 13 }} numberOfLines={1}>
+          {listing.avgRating > 0 ? `★ ${Number(listing.avgRating).toFixed(1)}${listing.reviewCount ? ` (${listing.reviewCount})` : ''} · ` : ''}{event ? 'Organiser' : service ? 'Provider' : 'Seller'}
+        </Text>
       </View>
-      <Text style={{ color: colors.purple, fontSize: 13, fontWeight: '700' }}>Profile</Text>
     </Pressable>
-    {!own && <View style={{ flexDirection: 'row', gap: 10 }}>
-      <Pressable onPress={messageSeller} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-        <Feather name="message-circle" size={16} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }}>Message</Text>
+    {!own && <>
+      <Pressable onPress={messageSeller} accessibilityRole="button" accessibilityLabel={`Message ${listing.sellerName || 'the seller'}`}
+        style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+        <Feather name="message-circle" size={18} color={colors.text} />
       </Pressable>
-      <Pressable onPress={follow} disabled={followingBusy} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 40, borderRadius: 20, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: relationship?.isFollowing || relationship?.followRequested ? colors.soft : colors.lime, opacity: pressed || followingBusy ? 0.7 : 1 })}>
-        <Feather name={relationship?.isFollowing ? 'check' : 'user-plus'} size={16} color={relationship?.isFollowing || relationship?.followRequested ? colors.text : colors.onLime} />
-        <Text style={{ color: relationship?.isFollowing || relationship?.followRequested ? colors.text : colors.onLime, fontWeight: '800', fontSize: 14 }}>{relationship?.isFollowing ? 'Following' : relationship?.followRequested ? 'Requested' : 'Follow'}</Text>
+      <Pressable onPress={follow} disabled={followingBusy} accessibilityRole="button" accessibilityState={{ selected: !!following, busy: followingBusy }}
+        style={({ pressed }) => ({ height: 44, paddingHorizontal: 16, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: following ? colors.soft : colors.text, opacity: pressed || followingBusy ? 0.7 : 1 })}>
+        <Text style={{ color: following ? colors.text : colors.bg, fontWeight: '700', fontSize: 14 }}>{relationship?.isFollowing ? 'Following' : relationship?.followRequested ? 'Requested' : 'Follow'}</Text>
       </Pressable>
-    </View>}
+    </>}
   </View>;
+
+  const divider = <View style={{ height: 1, backgroundColor: colors.line }} />;
+  const sectionTitle = text => <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17 }}>{text}</Text>;
+  const meta = [categoryLabel(listing?.listingType), listing?.locationCity].filter(Boolean).join(' · ');
+  const priceText = listing ? (Number(listing.price) === 0 ? 'Free' : (tiers.length ? 'From ' : '') + money(listing.price, listing.currency)) : '';
+  const unit = event && !tiers.length ? ' / ticket' : luggage ? ' / kg' : rental ? ' / month' : '';
+
+  // Sticky bar shell, shared by buying, renting and luggage.
+  const bar = children => <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.line }}>{children}</View>;
+  const primaryBtn = (label, onPress, { icon, disabled } = {}) => <TouchableOpacity onPress={onPress} disabled={disabled} accessibilityRole="button"
+    style={{ minHeight: 52, paddingHorizontal: 24, borderRadius: 26, backgroundColor: colors.lime, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.6 : 1 }}>
+    {icon && <Feather name={icon} size={17} color={colors.onLime} />}
+    <Text style={{ color: colors.onLime, fontWeight: '900', fontSize: 16 }}>{label}</Text>
+  </TouchableOpacity>;
+  const muteBtn = label => <View style={{ minHeight: 52, paddingHorizontal: 22, borderRadius: 26, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.muted, fontWeight: '800' }}>{label}</Text></View>;
 
   return <View style={{ flex: 1, backgroundColor: colors.bg }}>
     {loading ? <View style={{ flex: 1, paddingTop: insets.top + 60, padding: 20 }}><Notice loading message="Loading listing…" /></View>
       : error ? <View style={{ flex: 1, paddingTop: insets.top + 60, padding: 20 }}><Notice message={error} onRetry={reload} /></View>
-      : listing && <ScrollView contentContainerStyle={{ paddingBottom: purchasable || rentalBar || luggageBar ? 120 : 40 }} showsVerticalScrollIndicator={false}>
-      {/* Main photo, swipeable; thumbnails underneath show which one you're viewing */}
+      : listing && <ScrollView contentContainerStyle={{ paddingBottom: purchasable || rentalBar || luggageBar ? 130 : 48 }} showsVerticalScrollIndicator={false}>
+      {/* Photos lead: tall, swipeable, with dots. */}
       <View>
         {images.length ? <ScrollView ref={gallery} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={16}
           onScroll={e => setPhotoIndex(Math.round(e.nativeEvent.contentOffset.x / imageWidth))}>
-          {images.map((uri, index) => <Image key={uri + index} source={{ uri }} accessibilityLabel={'Listing photo ' + (index + 1)} resizeMode="cover" style={{ width: imageWidth, height: Math.round(imageWidth * 1.05), backgroundColor: colors.soft }} />)}
-        </ScrollView> : <View style={{ width: imageWidth, height: Math.round(imageWidth * 0.7), backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={36} color={colors.muted} /></View>}
-        {images.length > 1 && <View style={{ position: 'absolute', right: 14, bottom: 14, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#000000A0', justifyContent: 'center' }}>
-          <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>{photoIndex + 1} / {images.length}</Text>
+          {images.map((uri, index) => <Image key={uri + index} source={{ uri }} accessibilityLabel={'Listing photo ' + (index + 1)} resizeMode="cover" style={{ width: imageWidth, height: Math.round(imageWidth * 1.25), backgroundColor: colors.soft }} />)}
+        </ScrollView> : <View style={{ width: imageWidth, height: Math.round(imageWidth * 0.8), backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={40} color={colors.muted} /></View>}
+        {images.length > 1 && <View accessibilityLabel={`Photo ${photoIndex + 1} of ${images.length}`} style={{ position: 'absolute', bottom: 40, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: 'rgba(0,0,0,0.35)' }}>
+          {images.map((_, i) => <Pressable key={i} onPress={() => showPhoto(i)} hitSlop={8} accessibilityLabel={`Show photo ${i + 1}`}
+            style={{ width: i === photoIndex ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === photoIndex ? '#FFF' : 'rgba(255,255,255,0.55)' }} />)}
         </View>}
         <View style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
           <BackButton overlay />
           <TouchableOpacity accessibilityLabel="Share" onPress={() => Share.share({ message: `${listing.title} — ${money(listing.price, listing.currency)} on HustleSpace` })} style={overlayBtn}><Feather name="share-2" size={18} color="#FFF" /></TouchableOpacity>
         </View>
       </View>
-      {images.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 18, paddingTop: 12 }}>
-        {images.map((uri, i) => <Pressable key={uri + i} accessibilityLabel={`Show photo ${i + 1}`} onPress={() => showPhoto(i)}
-          style={{ width: 58, height: 58, borderRadius: 12, overflow: 'hidden', borderWidth: 2, borderColor: i === photoIndex ? colors.purple : 'transparent', opacity: i === photoIndex ? 1 : 0.6 }}>
-          <Image source={{ uri }} style={{ width: '100%', height: '100%' }} />
-        </Pressable>)}
-      </ScrollView>}
 
-      <View style={{ padding: 16, gap: 16 }}>
-        {/* Who is selling, straight under the photos. */}
-        {sellerCard}
+      {/* Details on a sheet that overlaps the bottom of the photo. */}
+      <View style={{ marginTop: -24, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.bg, paddingHorizontal: 20, paddingTop: 22, gap: 20 }}>
         <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: colors.purpleSoft, justifyContent: 'center' }}><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '700' }}>{categoryLabel(listing.listingType)}</Text></View>
-            {!!listing.locationCity && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: colors.soft }}><Feather name="map-pin" size={12} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 12, fontWeight: '600' }}>{listing.locationCity}</Text></View>}
-          </View>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: '800', lineHeight: 28 }}>{listing.title}</Text>
-          <Text style={{ color: colors.text, fontSize: 24, fontWeight: '900' }}>{Number(listing.price) === 0 ? 'Free' : (tiers.length ? 'From ' : '') + money(listing.price, listing.currency)}{event && !tiers.length ? ' / ticket' : ''}</Text>
+          {!!meta && <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{meta}</Text>}
+          <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>{listing.title}</Text>
+          <Text style={{ color: colors.text, fontSize: 28, fontWeight: '900' }}>{priceText}<Text style={{ fontSize: 15, fontWeight: '600', color: colors.muted }}>{unit}</Text></Text>
           {!!listing.swapEnabled && <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: colors.purpleSoft }}><Feather name="repeat" size={13} color={colors.purple} /><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '800' }}>Open to swaps · cash top-ups welcome</Text></View>}
+          {unavailable && <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '700' }}>No longer available</Text>}
         </View>
 
-        {event && <View style={{ gap: 6, padding: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Feather name="calendar" size={15} color={colors.purple} /><Text style={{ color: colors.text, fontWeight: '700' }}>{listing.eventStartsAt ? new Date(listing.eventStartsAt).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Date to be announced'}</Text></View>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Feather name="map-pin" size={15} color={colors.purple} /><Text style={{ color: colors.text }}>{listing.eventVenue || 'Venue to be announced'}</Text></View>
-          {listing.eventCapacity != null && <Text style={{ color: colors.muted, fontSize: 12 }}>Capacity {listing.eventCapacity}</Text>}
+        {sellerRow}
+        {divider}
+
+        {event && <View style={{ gap: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Feather name="calendar" size={17} color={colors.purple} /><Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>{listing.eventStartsAt ? new Date(listing.eventStartsAt).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Date to be announced'}</Text></View>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Feather name="map-pin" size={17} color={colors.purple} /><Text style={{ color: colors.text, fontSize: 15 }}>{listing.eventVenue || 'Venue to be announced'}</Text></View>
+          {listing.eventCapacity != null && <Text style={{ color: colors.muted, fontSize: 13 }}>Capacity {listing.eventCapacity}</Text>}
         </View>}
 
-        {event && tiers.length > 0 && <View style={{ gap: 8 }}>
-          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>Choose your ticket</Text>
+        {event && tiers.length > 0 && <View style={{ gap: 10 }}>
+          {sectionTitle('Choose your ticket')}
           {tiers.map(t => {
             const on = tierId === t.id;
             return <Pressable key={t.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTierId(t.id)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, borderWidth: 1.5, borderColor: on ? colors.purple : colors.line, backgroundColor: on ? colors.purpleSoft : 'transparent' }}>
-              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.purple : colors.muted, alignItems: 'center', justifyContent: 'center' }}>{on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.lime }} />}</View>
-              <View style={{ flex: 1 }}><Text style={{ color: colors.text, fontWeight: '800' }}>{t.name}</Text>{!!t.quantity && <Text style={{ color: colors.muted, fontSize: 11 }}>{t.quantity} available</Text>}</View>
-              <Text style={{ color: colors.accent, fontWeight: '900' }}>{Number(t.price) === 0 ? 'Free' : money(t.price, listing.currency)}</Text>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, borderWidth: 1.5, borderColor: on ? colors.purple : colors.line, backgroundColor: on ? colors.purpleSoft : colors.card }}>
+              <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? colors.purple : colors.muted, alignItems: 'center', justifyContent: 'center' }}>{on && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.purple }} />}</View>
+              <View style={{ flex: 1 }}><Text style={{ color: colors.text, fontWeight: '800' }}>{t.name}</Text>{!!t.quantity && <Text style={{ color: colors.muted, fontSize: 12 }}>{t.quantity} available</Text>}</View>
+              <Text style={{ color: colors.text, fontWeight: '900' }}>{Number(t.price) === 0 ? 'Free' : money(t.price, listing.currency)}</Text>
             </Pressable>;
           })}
         </View>}
 
-        {!!listing.description && <View style={{ gap: 6 }}>
-          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 17 }}>{event ? 'About this event' : 'About this item'}</Text>
-          <Text numberOfLines={descOpen ? undefined : 5} style={{ color: colors.text, fontSize: 15, lineHeight: 23 }}>{listing.description}</Text>
-          {listing.description.length > 220 && <Pressable onPress={() => setDescOpen(v => !v)} hitSlop={8}><Text style={{ color: colors.purple, fontSize: 14, fontWeight: '700' }}>{descOpen ? 'Show less' : 'Read more'}</Text></Pressable>}
+        {!!listing.description && <View style={{ gap: 8 }}>
+          {sectionTitle(event ? 'About this event' : service ? 'About this service' : 'Description')}
+          <Text numberOfLines={descOpen ? undefined : 6} style={{ color: colors.text, fontSize: 15, lineHeight: 24 }}>{listing.description}</Text>
+          {listing.description.length > 260 && <Pressable onPress={() => setDescOpen(v => !v)} hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}><Text style={{ color: colors.purple, fontSize: 14, fontWeight: '700' }}>{descOpen ? 'Show less' : 'Read more'}</Text></Pressable>}
         </View>}
-        {luggage && <View style={{ gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
+
+        {luggage && <View style={{ gap: 12 }}>
+          {sectionTitle('Route and space')}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}><Feather name="luggage" size={18} color={colors.purple} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.muted, fontSize: 12 }}>Route</Text>
-              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }} numberOfLines={2}>{listing.locationCity || 'Collection point'} to {listing.destinationCity || 'destination'}</Text>
-            </View>
+            <Feather name="luggage" size={18} color={colors.purple} />
+            <Text style={{ flex: 1, color: colors.text, fontWeight: '700', fontSize: 15 }} numberOfLines={2}>{listing.locationCity || 'Collection point'} to {listing.destinationCity || 'destination'}</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.soft }}><Text style={{ color: colors.muted, fontSize: 12 }}>Price</Text><Text style={{ color: colors.text, fontWeight: '800' }}>{money(listing.price, listing.currency)} / kg</Text></View>
-            <View style={{ flex: 1, padding: 10, borderRadius: 12, backgroundColor: colors.soft }}><Text style={{ color: colors.muted, fontSize: 12 }}>Space left</Text><Text style={{ color: kgLeft != null && kgLeft <= 10 ? colors.purple : colors.text, fontWeight: '800' }}>{kgLeft == null ? (listing.luggageCapacityKg ? `${listing.luggageCapacityKg} kg` : 'No limit') : kgLeft <= 0 ? 'Full' : `${kgLeft} kg`}</Text></View>
+            <View style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: colors.soft }}><Text style={{ color: colors.muted, fontSize: 12 }}>Price</Text><Text style={{ color: colors.text, fontWeight: '800' }}>{money(listing.price, listing.currency)} / kg</Text></View>
+            <View style={{ flex: 1, padding: 12, borderRadius: 14, backgroundColor: colors.soft }}><Text style={{ color: colors.muted, fontSize: 12 }}>Space left</Text><Text style={{ color: kgLeft != null && kgLeft <= 10 ? colors.purple : colors.text, fontWeight: '800' }}>{kgLeft == null ? (listing.luggageCapacityKg ? `${listing.luggageCapacityKg} kg` : 'No limit') : kgLeft <= 0 ? 'Full' : `${kgLeft} kg`}</Text></View>
           </View>
           {!own && !(kgLeft != null && kgLeft <= 0) && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>How many kilograms?</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Pressable accessibilityLabel="Less" onPress={() => setKg(v => Math.max(1, v - 1))} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}><Feather name="minus" size={16} color={colors.text} /></Pressable>
-              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 17, minWidth: 44, textAlign: 'center' }}>{kg} kg</Text>
-              <Pressable accessibilityLabel="More" disabled={kg >= maxKg} onPress={() => setKg(v => Math.min(maxKg, v + 1))} style={{ width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', opacity: kg >= maxKg ? 0.4 : 1 }}><Feather name="plus" size={16} color={colors.text} /></Pressable>
+              <Pressable accessibilityLabel="Less" onPress={() => setKg(v => Math.max(1, v - 1))} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}><Feather name="minus" size={16} color={colors.text} /></Pressable>
+              <Text style={{ color: colors.text, fontWeight: '900', fontSize: 17, minWidth: 48, textAlign: 'center' }}>{kg} kg</Text>
+              <Pressable accessibilityLabel="More" disabled={kg >= maxKg} onPress={() => setKg(v => Math.min(maxKg, v + 1))} style={{ width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', opacity: kg >= maxKg ? 0.4 : 1 }}><Feather name="plus" size={16} color={colors.text} /></Pressable>
             </View>
           </View>}
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Payment is held until you confirm your items arrived.</Text>
+          <Text style={{ color: colors.muted, fontSize: 13 }}>Payment is held until you confirm your items arrived.</Text>
         </View>}
+
         {service && (own ? <ServiceTimes listing={listing} /> : <ServiceBooking listing={listing} user={user} />)}
         {rental && <RentalCosts listing={listing} />}
         {rental && <ViewingSummary data={viewings.data} own={own} onBook={openViewing} onCancel={() => confirmCancelViewing(listing.id, viewings.reload)} />}
-        {!!listing.sellerId && <TraderNotice sellerId={listing.sellerId} />}
-        {!own && !!user && <ReportButton targetType="LISTING" targetId={listing.id} />}
 
-        {event && !!data.tickets?.length && <TouchableOpacity onPress={() => router.push('/tickets')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.purpleSoft }}><Feather name="credit-card" size={18} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800', flex: 1 }}>You have {data.tickets.length} ticket(s) — open wallet</Text></TouchableOpacity>}
+        {event && !!data.tickets?.length && <TouchableOpacity onPress={() => router.push('/tickets')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.purpleSoft }}><Feather name="credit-card" size={18} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800', flex: 1 }}>You have {data.tickets.length} ticket(s) · open wallet</Text></TouchableOpacity>}
         {data.ticketError && <Notice message="Could not check your existing tickets." onRetry={reload} />}
 
-        {!own && !unavailable && !event && !rental && !!listing.swapEnabled && <View style={{ flexDirection: 'row', gap: 10 }}>
-          {!!listing.swapEnabled && <TouchableOpacity onPress={() => (user ? setSwapOpen(true) : router.push('/login'))} style={{ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.purple, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Feather name="repeat" size={15} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800' }}>Offer a swap</Text></TouchableOpacity>}
-        </View>}
+        {!own && !unavailable && !event && !rental && !!listing.swapEnabled && <TouchableOpacity onPress={() => (user ? setSwapOpen(true) : router.push('/login'))} style={{ height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Feather name="repeat" size={15} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800' }}>Offer a swap</Text></TouchableOpacity>}
 
-        {own && <View style={{ padding: 14, borderRadius: 16, backgroundColor: colors.card, gap: 8 }}><Text style={{ color: colors.muted }}>This is your {event ? 'event' : 'listing'}.</Text>{event && <Button onPress={() => router.push('/events/' + listing.id + '/door')}>Guest list & scanner</Button>}</View>}
+        {own && <View style={{ padding: 14, borderRadius: 16, backgroundColor: colors.soft, gap: 10 }}><Text style={{ color: colors.text, fontWeight: '600' }}>This is your {event ? 'event' : 'listing'}.</Text>{event && <Button onPress={() => router.push('/events/' + listing.id + '/door')}>Guest list & scanner</Button>}</View>}
         {!!(cartError || cart.storageError) && <Notice message={cartError || cart.storageError} />}
 
-        {purchasable && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 2 }}>
-          <Feather name="shield" size={11} color={colors.muted} />
-          <Text style={{ color: colors.muted, fontSize: 10 }}>Buyer protection — payment held until you confirm receipt.</Text>
+        {divider}
+        {(purchasable || luggage) && <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+          <Feather name="shield" size={18} color={colors.purple} style={{ marginTop: 1 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Buyer protection</Text>
+            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>Your payment is held until you confirm the order arrived as described.</Text>
+          </View>
         </View>}
+        {!!listing.sellerId && <TraderNotice sellerId={listing.sellerId} />}
+        {!own && !!user && <ReportButton targetType="LISTING" targetId={listing.id} />}
       </View>
     </ScrollView>}
 
     {/* Sticky purchase bar */}
-    {purchasable && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>
+    {purchasable && bar(<>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.muted, fontSize: 11 }}>{tier ? tier.name : event ? 'Tickets from' : 'Price'}</Text>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900' }} numberOfLines={1}>{Number(item?.price ?? listing.price) === 0 ? 'Free' : money(item?.price ?? listing.price, listing.currency)}</Text>
+        <Text style={{ color: colors.muted, fontSize: 12 }}>{tier ? tier.name : event ? 'Tickets from' : 'Price'}</Text>
+        <Text style={{ color: colors.text, fontSize: 19, fontWeight: '900' }} numberOfLines={1}>{Number(item?.price ?? listing.price) === 0 ? 'Free' : money(item?.price ?? listing.price, listing.currency)}</Text>
       </View>
-      {unavailable ? <View style={{ minHeight: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.muted, fontWeight: '800' }}>Unavailable</Text></View> : event ? (
-        <TouchableOpacity onPress={add} disabled={!cart.ready} style={{ minHeight: 48, paddingHorizontal: 26, borderRadius: 24, backgroundColor: colors.lime, justifyContent: 'center' }}>
-          <Text style={{ color: colors.light ? '#FFF' : '#111', fontWeight: '900', fontSize: 15 }}>{pending ? 'Continue checkout' : 'Get tickets'}</Text>
-        </TouchableOpacity>
-      ) : <>
+      {unavailable ? muteBtn('Unavailable') : event ? primaryBtn(pending ? 'Continue checkout' : 'Get tickets', add, { disabled: !cart.ready }) : <>
         <TouchableOpacity accessibilityLabel={inCart ? 'View cart' : 'Add to cart'} onPress={add} disabled={!cart.ready}
-          style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center', backgroundColor: inCart ? colors.purpleSoft : 'transparent' }}>
-          <Feather name={inCart ? 'check' : 'shopping-bag'} size={20} color={colors.purple} />
+          style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1, borderColor: inCart ? colors.purple : colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: inCart ? colors.purpleSoft : 'transparent' }}>
+          <Feather name={inCart ? 'check' : 'shopping-bag'} size={20} color={inCart ? colors.purple : colors.text} />
         </TouchableOpacity>
-        <TouchableOpacity onPress={buyNow} disabled={!cart.ready} style={{ minHeight: 48, paddingHorizontal: 26, borderRadius: 24, backgroundColor: colors.lime, justifyContent: 'center' }}>
-          <Text style={{ color: colors.light ? '#FFF' : '#111', fontWeight: '900', fontSize: 15 }}>{pending ? 'Continue checkout' : 'Buy now'}</Text>
-        </TouchableOpacity>
+        {primaryBtn(pending ? 'Continue checkout' : 'Buy now', buyNow, { disabled: !cart.ready })}
       </>}
-    </View>}
-    {rentalBar && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>
+    </>)}
+    {rentalBar && bar(<>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.muted, fontSize: 11 }}>Rent</Text>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900' }} numberOfLines={1}>{money(listing.price, listing.currency)}<Text style={{ fontSize: 12, fontWeight: '600', color: colors.muted }}> / month</Text></Text>
-        {!!viewings.data?.count && <Text style={{ color: colors.purple, fontSize: 11, fontWeight: '700' }}>{viewings.data.count} viewing{viewings.data.count === 1 ? '' : 's'} booked</Text>}
+        <Text style={{ color: colors.muted, fontSize: 12 }}>Rent</Text>
+        <Text style={{ color: colors.text, fontSize: 19, fontWeight: '900' }} numberOfLines={1}>{money(listing.price, listing.currency)}<Text style={{ fontSize: 13, fontWeight: '600', color: colors.muted }}> / month</Text></Text>
+        {!!viewings.data?.count && <Text style={{ color: colors.purple, fontSize: 12, fontWeight: '700' }}>{viewings.data.count} viewing{viewings.data.count === 1 ? '' : 's'} booked</Text>}
       </View>
-      {unavailable ? <View style={{ minHeight: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.muted, fontWeight: '800' }}>No longer available</Text></View> : <>
+      {unavailable ? muteBtn('No longer available') : <>
         {!!listing.payOnPlatform && <TouchableOpacity accessibilityLabel="Reserve and pay" onPress={buyNow} disabled={!cart.ready}
-          style={{ minHeight: 48, paddingHorizontal: 16, borderRadius: 24, borderWidth: 1.5, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: colors.purple, fontWeight: '800' }}>Reserve</Text>
+          style={{ minHeight: 52, paddingHorizontal: 16, borderRadius: 26, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.text, fontWeight: '800' }}>Reserve</Text>
         </TouchableOpacity>}
-        <TouchableOpacity onPress={openViewing} style={{ minHeight: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.lime, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Feather name="calendar" size={17} color="#151A00" />
-          <Text style={{ color: '#151A00', fontWeight: '900', fontSize: 15 }}>{viewings.data?.mine ? 'Change viewing' : 'Book a viewing'}</Text>
-        </TouchableOpacity>
+        {primaryBtn(viewings.data?.mine ? 'Change viewing' : 'Book a viewing', openViewing, { icon: 'calendar' })}
       </>}
-    </View>}
+    </>)}
     {listing && rental && <ViewingSheet visible={viewingOpen} listing={listing} data={viewings.data} onClose={() => setViewingOpen(false)}
       onBooked={t => { setViewingOpen(false); viewings.reload(); Alert.alert('Viewing booked', `See you ${t.toLocaleString([], { weekday: 'long', hour: '2-digit', minute: '2-digit' })}. The agent has been told.`); }} />}
-    {luggageBar && <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.bg, borderTopWidth: 1, borderTopColor: colors.line }}>
+    {luggageBar && bar(<>
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.muted, fontSize: 12 }}>{kg} kg</Text>
-        <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900' }} numberOfLines={1}>{money(Number(listing.price) * kg, listing.currency)}</Text>
+        <Text style={{ color: colors.text, fontSize: 19, fontWeight: '900' }} numberOfLines={1}>{money(Number(listing.price) * kg, listing.currency)}</Text>
       </View>
-      {unavailable || (kgLeft != null && kgLeft <= 0) ? <View style={{ minHeight: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.muted, fontWeight: '800' }}>No space left</Text></View>
-        : <TouchableOpacity onPress={bookKg} disabled={kgBusy} style={{ minHeight: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.lime, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: kgBusy ? 0.6 : 1 }}>
-          <Feather name="luggage" size={17} color="#151A00" />
-          <Text style={{ color: '#151A00', fontWeight: '900', fontSize: 15 }}>{kgBusy ? 'Booking…' : `Book ${kg} kg`}</Text>
-        </TouchableOpacity>}
-    </View>}
-    {listing && !own && <FloatingCart bottom={purchasable || rentalBar || luggageBar ? 92 : 24} />}
+      {unavailable || (kgLeft != null && kgLeft <= 0) ? muteBtn('No space left') : primaryBtn(kgBusy ? 'Booking…' : `Book ${kg} kg`, bookKg, { icon: 'luggage', disabled: kgBusy })}
+    </>)}
+    {listing && !own && <FloatingCart bottom={purchasable || rentalBar || luggageBar ? 100 : 24} />}
 
     <SwapOfferSheet visible={swapOpen} target={listing} onClose={() => setSwapOpen(false)} />
     <Modal visible={offerOpen} transparent animationType="slide" onRequestClose={() => setOfferOpen(false)}>
