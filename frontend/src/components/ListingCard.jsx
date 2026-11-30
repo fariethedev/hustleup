@@ -43,7 +43,10 @@ export default function ListingCard({ listing, onDelete }) {
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
         <p className="truncate text-[11px] text-gray-500">{category.label}</p>
-        <Link to={own && listing.shopId ? `/shop/${listing.shopSlug}` : detailUrl} className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white hover:underline">{listing.title}</Link>
+        <Link to={own && listing.shopId ? `/shop/${listing.shopSlug}` : detailUrl} className="line-clamp-1 text-sm font-semibold leading-5 text-white hover:underline" title={listing.title}>{listing.title}</Link>
+        {/* Two lines of the description where the title used to reserve an empty second line.
+            The height is kept even without one, so cards in a row stay aligned. */}
+        <p className="line-clamp-2 min-h-8 text-xs leading-4 text-gray-400">{String(listing.description || '').replace(/\s+/g, ' ').trim()}</p>
         <div className="flex flex-wrap items-center justify-between gap-1"><p className="text-base font-bold text-white">{formatPrice(listing.price, listing.currency)}</p>{listing.avgRating > 0 && <span className="flex items-center gap-1 text-xs text-gray-300"><Star className="h-3 w-3 fill-[#CDFF00] text-[#CDFF00]" />{Number(listing.avgRating).toFixed(1)}</span>}</div>
         <p className="flex items-center gap-1.5 text-xs text-gray-400"><span className="truncate">{listing.sellerName || 'Local seller'}</span><PremiumBadge active={listing.sellerPremium} /></p>
         <p className="flex items-center gap-1 text-xs text-gray-500"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{displayCity(listing.locationCity)}</span></p>
