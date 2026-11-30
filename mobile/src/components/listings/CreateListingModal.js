@@ -8,7 +8,8 @@ import { authApi, feedApi, listingsApi } from '../../api/client';
 import ListingTypeFields, { TYPE_COPY, defaultExtra, toSubmission, validateExtra } from './ListingTypeFields';
 import { LISTING_CATEGORIES, categoryLabel, errorMessage, needsPayouts } from '../../utils/marketplace';
 import { promptPayouts } from '../../utils/payoutsPrompt';
-import { pickCroppedPhoto, uploadAsset } from '../../utils/media';
+import { pickCroppedPhotos, uploadAsset } from '../../utils/media';
+import WriteDescriptionButton from './WriteDescriptionButton';
 
 import { usePalette } from '../native/Kit';
 
@@ -61,8 +62,8 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
     if (picking || busy) return;
     setPicking(true);
     try {
-      const image = await pickCroppedPhoto([1, 1]);
-      if (image) setImages(old => [...old, image].slice(0, 6));
+      const picked = await pickCroppedPhotos([1, 1], 6 - images.length);
+      if (picked.length) setImages(old => [...old, ...picked].slice(0, 6));
     } catch (error) { Alert.alert('Could not add photo', error.message); }
     finally { setPicking(false); }
   };
@@ -175,6 +176,8 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
               <Feather name={draft.swapEnabled ? 'check-square' : 'square'} size={22} color={PURPLE} /><View style={{ flex: 1 }}><Text style={s.text}>Open to swaps</Text><Text style={s.muted}>Let people offer an item (plus a cash top-up) instead of paying in full.</Text></View>
             </TouchableOpacity>}
             <Text style={s.fieldLabel}>DESCRIPTION (OPTIONAL)</Text>
+            <WriteDescriptionButton disabled={busy} current={draft.description} onWritten={text => field('description', text)}
+              details={{ title: draft.title, category: categoryLabel(draft.listingType), price: draft.price, currency: draft.currency, city: draft.city }} />
             <TextInput accessibilityLabel="Description" style={[s.input, { minHeight: 100, textAlignVertical: 'top' }]} value={draft.description} onChangeText={value => field('description', value)} multiline placeholder="Condition, details, or what is included" placeholderTextColor="#777" editable={!busy} />
             <ListingTypeFields type={draft.listingType} extra={extra} setExtra={setExtra} inputStyle={s.input} fieldLabelStyle={s.fieldLabel} colors={colors} currency={draft.currency} />
             <Text style={s.fieldLabel}>{draft.listingType === 'LUGGAGE' ? 'DEPARTING FROM' : 'CITY (OPTIONAL)'}</Text>
@@ -188,14 +191,14 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
             <Text style={s.label}>{draft.title}</Text>
             <Text style={s.muted}>{categoryLabel(draft.listingType)} · {draft.price} {draft.currency}{draft.city ? ` · ${draft.city}` : ''}</Text>
             <Text style={s.label}>{TYPE_COPY[draft.listingType]?.photos || 'Add photos (optional)'}</Text>
-            <Text style={s.muted}>Choose and crop each photo before adding it. {images.length}/6</Text>
+            <Text style={s.muted}>Choose up to {6 - images.length} at once, then crop each one. The first photo is the cover. {images.length}/6</Text>
             <View style={s.categories}>
               {images.map((image, index) => <View key={`${image.uri}:${index}`}>
                 <Image source={{ uri: image.uri }} style={s.photo} />
                 <TouchableOpacity style={s.remove} disabled={busy} onPress={() => setImages(old => old.filter((_, i) => i !== index))} accessibilityLabel={`Remove photo ${index + 1}`}><Feather name="x" size={20} color="#FFF" /></TouchableOpacity>
               </View>)}
               {images.length < 6 && <TouchableOpacity style={[s.photo, s.add]} onPress={pick} disabled={busy || picking} accessibilityLabel="Choose and crop photo">
-                {picking ? <ActivityIndicator color={colors.accent} /> : <><Feather name="crop" size={24} color={colors.accent} /><Text style={s.text}>Add photo</Text></>}
+                {picking ? <ActivityIndicator color={colors.accent} /> : <><Feather name="crop" size={24} color={colors.accent} /><Text style={s.text}>{images.length ? 'Add more' : 'Add photos'}</Text></>}
               </TouchableOpacity>}
             </View>
             <TouchableOpacity style={[s.toggle, { marginTop: 8 }]} accessibilityRole="switch" accessibilityState={{ checked: shareToFeed }} onPress={() => setShareToFeed(v => !v)} disabled={busy}>

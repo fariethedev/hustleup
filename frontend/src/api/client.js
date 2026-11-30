@@ -156,6 +156,11 @@ export const authApi = {
   facebookLogin: (accessToken) => api.post('/auth/oauth/facebook', { accessToken }, { withCredentials: true }),
 };
 
+/** Drafts a listing description from its details (Cloudflare worker, Workers AI). */
+export const aiApi = {
+  describe: (details) => api.post('/ai/describe', details),
+};
+
 // Listings
 export const listingsApi = {
   browse: (params) => api.get('/listings', { params }),

@@ -14,6 +14,7 @@ import ImageCropper from '../components/ImageCropper';
 import UploadPreview from '../components/UploadPreview';
 import { LISTING_GUIDANCE } from '../utils/listingCategories';
 import ServiceMenuEditor from '../components/ServiceMenuEditor';
+import WriteDescriptionButton from '../components/WriteDescriptionButton';
 import { isServiceType, writeServices, lowestPrice, completeRows } from '../utils/services';
 
 /**
@@ -485,8 +486,13 @@ export default function CreateListing() {
               </div>
 
               <div>
-                <label className="block text-xs font-black text-gray-500 tracking-widest mb-2">Description</label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <label htmlFor="listing-description" className="block text-xs font-black text-gray-500 tracking-widest">Description</label>
+                  <WriteDescriptionButton current={form.description} onWritten={(text) => set('description', text)}
+                    details={{ title: form.title, category: LISTING_TYPES.find((t) => t.value === form.listingType)?.label, price: form.price, currency: form.currency, city: form.city }} />
+                </div>
                 <textarea
+                  id="listing-description"
                   value={form.description}
                   onChange={(e) => set('description', e.target.value)}
                   rows={4}

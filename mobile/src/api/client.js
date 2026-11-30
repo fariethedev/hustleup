@@ -204,6 +204,11 @@ export const followsApi = {
   unfollow: (id) => api.delete(`/follows/${id}`),
 };
 
+/** Drafts a listing description from its details (Cloudflare worker, Workers AI). */
+export const aiApi = {
+  describe: (details) => api.post('/ai/describe', details),
+};
+
 export const listingsApi = {
   browse: (params) => api.get('/listings', { params }),
   search: (q) => api.get('/listings', { params: { q } }),

@@ -9,6 +9,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",
   "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
 
   // Vite build of frontend/. API, upload and WebSocket paths go to the Worker first;
   // everything else is a static file, with index.html as the SPA fallback.
@@ -50,7 +51,8 @@
   // sets and a client cannot forge.
   "ratelimits": [
     { "name": "AUTH_LIMITER", "namespace_id": "1001", "simple": { "limit": 50, "period": 10 } },
-    { "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 200, "period": 10 } }
+    { "name": "API_LIMITER", "namespace_id": "1002", "simple": { "limit": 200, "period": 10 } },
+    { "name": "DESCRIBE_LIMITER", "namespace_id": "1004", "simple": { "limit": 6, "period": 60 } }
   ],
 
   // The API's public hostname. The web app itself is served by Vercel at hustlespace.space

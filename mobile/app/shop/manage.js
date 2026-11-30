@@ -10,6 +10,7 @@ import { errorMessage, money, needsPayouts } from '../../src/utils/marketplace';
 import { promptPayouts } from '../../src/utils/payoutsPrompt';
 import ShopAnnouncements from '../../src/components/listings/ShopAnnouncements';
 import { mediaUrl, pickCroppedPhoto, uploadAsset } from '../../src/utils/media';
+import WriteDescriptionButton from '../../src/components/listings/WriteDescriptionButton';
 
 const DELIVERY = [['COURIER', 'Courier', 'truck'], ['PARCEL_LOCKER', 'Locker', 'package'], ['PICKUP', 'Pickup', 'map-pin'], ['DIGITAL', 'Digital', 'download']];
 const DURATIONS = [15, 30, 45, 60, 90, 120];
@@ -335,6 +336,8 @@ export default function ManageShop() {
             </View>
           </Field>
           {!['PICKUP', 'DIGITAL'].includes(productForm.shippingMethod) && <Field label="Delivery price (PLN)" c={c} hint="Leave empty for free delivery."><TextInput value={productForm.shippingPrice} onChangeText={v => setProductForm(f => ({ ...f, shippingPrice: v }))} placeholder="0.00" keyboardType="decimal-pad" placeholderTextColor={c.muted} style={input} /></Field>}
+          <WriteDescriptionButton current={productForm.description} onWritten={text => setProductForm(f => ({ ...f, description: text }))}
+            details={{ title: productForm.name, category: shop.category, price: productForm.price, currency: 'PLN', delivery: productForm.shippingMethod, city: shop.city }} />
           <Field label="Description (optional)" c={c}><TextInput value={productForm.description} onChangeText={v => setProductForm(f => ({ ...f, description: v }))} multiline placeholder="Size, material, what's included…" placeholderTextColor={c.muted} style={[input, { minHeight: 90, paddingTop: 12, textAlignVertical: 'top' }]} /></Field>
           <PrimaryButton label={productForm.id ? 'Save changes' : 'Add product'} c={c} busy={busy === 'product'} onPress={saveProduct} />
           {!!productForm.id && <PrimaryButton label="Delete product" danger c={c} busy={busy === 'del'} onPress={() => deleteProduct({ id: productForm.id, name: productForm.name })} />}

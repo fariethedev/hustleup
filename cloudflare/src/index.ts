@@ -7,6 +7,7 @@
  * platform before this code runs (see run_worker_first in wrangler.jsonc).
  */
 import { DurableObject } from "cloudflare:workers";
+import { describeListing } from "./describe";
 
 type ServiceName = "AUTH" | "SOCIAL" | "MARKETPLACE" | "SUBSCRIPTION" | "NOTIFICATION";
 
@@ -19,6 +20,10 @@ interface Env {
   NOTIFICATION: DurableObjectNamespace<SpringService>;
   AUTH_LIMITER: RateLimit;
   API_LIMITER: RateLimit;
+  /** Workers AI, for drafting listing descriptions (describe.ts). */
+  AI: Ai;
+  /** Per-IP limit on AI description drafts. */
+  DESCRIBE_LIMITER: RateLimit;
   /** Where the API is served (api.hustlespace.space). */
   PUBLIC_URL: string;
   /** Where the web app is served (Vercel). Used in email links and allowed by CORS. */
@@ -104,6 +109,25 @@ const SECURITY_HEADERS: Record<string, string> = {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // "Write it for me" listing descriptions (describe.ts), answered here, not by a service.
+    if (url.pathname === "/api/v1/ai/describe") {
+      const aiOrigin = allowedOrigin(request, env);
+      if (request.method === "OPTIONS") {
+        return aiOrigin
+          ? new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": aiOrigin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": CORS_HEADERS, "Access-Control-Max-Age": "3600", Vary: "Origin" } })
+          : new Response("Invalid CORS request", { status: 403 });
+      }
+      const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+      const { success } = await env.DESCRIBE_LIMITER.limit({ key: ip });
+      const res = success
+        ? await describeListing(request, env as unknown as Parameters<typeof describeListing>[1])
+        : Response.json({ error: "You're going a bit fast. Try again in a few seconds." }, { status: 429, headers: { "Retry-After": "10" } });
+      const out = new Response(res.body, res);
+      if (aiOrigin) { out.headers.set("Access-Control-Allow-Origin", aiOrigin); out.headers.append("Vary", "Origin"); }
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) out.headers.set(name, value);
+      return out;
+    }
     const target = route(url.pathname);
     if (!target) {
       return url.pathname.startsWith("/api/") || url.pathname.startsWith("/ws")
