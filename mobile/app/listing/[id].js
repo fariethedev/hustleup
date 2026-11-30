@@ -17,6 +17,7 @@ import { ReportButton, TraderNotice } from '../../src/components/trust/TrustWidg
 import { RentalCosts, ViewingSheet, ViewingSummary, confirmCancelViewing, useViewings } from '../../src/components/listings/RentalViewing';
 import * as WebBrowser from 'expo-web-browser';
 import { SERVICE_TYPES, ServiceBooking, ServiceTimes } from '../../src/components/listings/ServiceBooking';
+import BuyerProtectionInfo from '../../src/components/listings/BuyerProtectionInfo';
 
 /**
  * A listing, photo first: a tall swipeable gallery, then a rounded sheet with the title,
@@ -223,10 +224,21 @@ export default function Listing() {
         <View style={{ gap: 8 }}>
           {!!meta && <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{meta}</Text>}
           <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800', lineHeight: 30 }}>{listing.title}</Text>
-          <Text style={{ color: colors.text, fontSize: 28, fontWeight: '900' }}>{priceText}<Text style={{ fontSize: 15, fontWeight: '600', color: colors.muted }}>{unit}</Text></Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <View style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.lime }}>
+              <Text style={{ color: colors.onLime, fontSize: 26, fontWeight: '900' }}>{priceText}</Text>
+            </View>
+            {!!unit && <Text style={{ fontSize: 15, fontWeight: '600', color: colors.muted }}>{unit.trim()}</Text>}
+          </View>
           {!!listing.swapEnabled && <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, backgroundColor: colors.purpleSoft }}><Feather name="repeat" size={13} color={colors.purple} /><Text style={{ color: colors.purple, fontSize: 12, fontWeight: '800' }}>Open to swaps · cash top-ups welcome</Text></View>}
           {unavailable && <Text style={{ color: colors.danger, fontSize: 14, fontWeight: '700' }}>No longer available</Text>}
         </View>
+
+        {!own && !unavailable && (!rental || listing.payOnPlatform) && Number(item?.price ?? listing.price) > 0 && (
+          <BuyerProtectionInfo c={colors} currency={listing.currency}
+            price={item?.price ?? listing.price} quantity={luggage ? kg : 1}
+            shipping={listing.shippingMethod && listing.shippingMethod !== 'NONE' ? listing.shippingPrice : 0} />
+        )}
 
         {sellerRow}
         {divider}
@@ -290,13 +302,6 @@ export default function Listing() {
         {!!(cartError || cart.storageError) && <Notice message={cartError || cart.storageError} />}
 
         {divider}
-        {(purchasable || luggage) && <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-          <Feather name="shield" size={18} color={colors.purple} style={{ marginTop: 1 }} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Buyer protection</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 19 }}>Your payment is held until you confirm the order arrived as described.</Text>
-          </View>
-        </View>}
         {!!listing.sellerId && <TraderNotice sellerId={listing.sellerId} />}
         {!own && !!user && <ReportButton targetType="LISTING" targetId={listing.id} />}
       </View>

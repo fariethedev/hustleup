@@ -18,6 +18,7 @@ import { coverImage, mediaList } from '../utils/media';
 import { describeMethod } from '../utils/shipping';
 import { uploadUrl } from '../config';
 import { SERVICE_TYPES, readServices, formatDuration } from '../utils/services';
+import BuyerProtectionInfo from '../components/BuyerProtectionInfo';
 
 export default function ListingDetail() {
   const { id } = useParams();
@@ -606,7 +607,9 @@ export default function ListingDetail() {
                   {services.length > 1 && (
                     <span className="text-xs font-bold text-gray-400">From</span>
                   )}
-                  <span className="text-2xl sm:text-3xl font-bold text-white">
+                  {/* Dark on lime: the price is the first thing read, and the pairing holds
+                      high contrast in both themes. */}
+                  <span className="rounded-xl bg-[#CDFF00] px-3 py-1 text-2xl sm:text-3xl font-black text-black">
                     {formatPrice(listing.price, listing.currency)}
                   </span>
                   {isLuggageType && (
@@ -643,6 +646,16 @@ export default function ListingDetail() {
                     </div>
                   );
                 })()}
+
+                {/* What the buyer pays on top, and what it buys them. Anything paid in the app. */}
+                {!isSeller && listing.status !== 'SOLD' && (!isRentalType || listing.payOnPlatform) && Number(listing.price) > 0 && (
+                  <BuyerProtectionInfo
+                    price={listing.price}
+                    currency={listing.currency}
+                    quantity={isLuggageType ? kgQty : listing.listingType === 'EVENT' ? ticketQty : 1}
+                    shipping={listing.shippingMethod && listing.shippingMethod !== 'NONE' ? listing.shippingPrice : 0}
+                  />
+                )}
 
                 {/* The menu. Each service has its own price and length; picking one is what
                     the booking (and its price) is for. Shown to the seller too, so they see
