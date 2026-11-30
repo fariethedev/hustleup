@@ -482,6 +482,19 @@ export default function Dashboard() {
             </div>
           )}
 
+          {/* Admins only landed on the console straight after logging in, with no way back
+              to it later. The server still enforces ROLE_ADMIN on every admin call. */}
+          {user?.role === 'ADMIN' && (
+            <Link to="/admin" className="mb-4 flex items-center gap-3 rounded-2xl border border-[#CDFF00]/30 bg-[#CDFF00]/[0.08] px-4 py-3 hover:bg-[#CDFF00]/15 transition-colors">
+              <ShieldPlus className="w-5 h-5 text-[#CDFF00] shrink-0" aria-hidden />
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-bold text-white">Admin console</span>
+                <span className="block text-xs text-gray-400">Verifications, orders, users and moderation</span>
+              </span>
+              <span className="text-sm font-semibold text-[#CDFF00]">Open →</span>
+            </Link>
+          )}
+
           {isSeller && (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
               <button onClick={() => setTab('sales')} className="text-left rounded-2xl border border-[#CDFF00]/25 bg-gradient-to-br from-[#CDFF00]/[0.12] to-transparent p-4 hover:bg-[#CDFF00]/10 transition-colors">

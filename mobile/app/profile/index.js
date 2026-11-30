@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Feather } from '../../src/components/native/Icon';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useDispatch, useSelector } from 'react-redux';
 import { authApi, feedApi, followsApi, listingsApi, usersApi } from '../../src/api/client';
 import { logoutUser, selectUser, setUser } from '../../src/store/authSlice';
@@ -150,6 +151,8 @@ export default function ProfileScreen() {
         <ActionTile icon="star" label="Reviews" hint="Given & received" tint="#D97706" onPress={() => router.push(user?.id ? '/profile/reviews' : '/login')} />
         <ActionTile icon="chart-column" label="Dashboard" hint="Sales & earnings" tint="#16A34A" onPress={() => router.push(user?.id ? '/dashboard' : '/login')} />
       </View>
+      {/* The admin console lives on the website; this is the way in from the app. */}
+      {user?.role === 'ADMIN' && <Button icon="shield" onPress={() => WebBrowser.openBrowserAsync('https://www.hustlespace.space/admin')}>Open admin console</Button>}
 
       <View>
         <Section eyebrow="YOUR ACTIVITY" title="Your profile" />
