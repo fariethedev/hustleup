@@ -94,10 +94,10 @@ export default function VerifyCode() {
       //     the stored user with this endpoint's bare {id, email, fullName, role} would drop
       //     everything else already loaded (avatar, city, ...). Patch just the verified flag
       //     onto the existing profile instead.
-      const { accessToken, refreshToken, role, fullName, userId } = res.data || {};
+      const { accessToken, role, fullName, userId } = res.data || {};
       if (accessToken) {
         localStorage.setItem('hustleup_token', accessToken);
-        if (refreshToken) localStorage.setItem('hustleup_refresh', refreshToken);
+        // The refresh token arrived as the HttpOnly sign-in cookie.
         const userData = wasAuthenticated && existingUser
           ? { ...existingUser, emailVerified: true }
           : { id: userId, email, fullName, role, onboardingCompleted: true, emailVerified: true };

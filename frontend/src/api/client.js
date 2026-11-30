@@ -91,11 +91,16 @@ api.interceptors.response.use(
     // which forced a token refresh — and a refresh that failed logged them out and bounced
     // them to the login screen. The API now returns 401 for authentication and 403 for
     // authorisation, so this can tell them apart.
-    const hasStoredToken = !!localStorage.getItem('hustleup_token') || !!localStorage.getItem('hustleup_refresh');
-    if (status === 401 && original && !original._retry && hasStoredToken) {
+    // Signed in = a profile is on this device. The long-lived refresh token is no longer kept
+    // in localStorage: it lives in an HttpOnly cookie (hs_refresh) the page cannot read, which
+    // the browser sends to /auth/refresh by itself.
+    const hasSession = !!localStorage.getItem('hustleup_user') || !!localStorage.getItem('hustleup_token') || !!localStorage.getItem('hustleup_refresh');
+    if (status === 401 && original && !original._retry && hasSession && !String(original.url || '').includes('/auth/refresh')) {
       original._retry = true;
-      const refreshToken = localStorage.getItem('hustleup_refresh');
-      if (refreshToken) {
+      // Sessions from before the cookie still have their refresh token in localStorage. Send it
+      // once; the response sets the cookie and the stored copy is deleted below.
+      const legacyRefresh = localStorage.getItem('hustleup_refresh');
+      {
         try {
           // Raw axios (not the `api` instance) to avoid recursing through this same
           // interceptor — so it needs the absolute base spelled out, since it does not
@@ -103,11 +108,11 @@ api.interceptors.response.use(
           // Rotating tokens may only be consumed once. Concurrent requests must share
           // a refresh instead of invalidating each other's session.
           if (!refreshRequest) {
-            refreshRequest = axios.post(`${API_URL}/auth/refresh`, { refreshToken })
+            refreshRequest = axios.post(`${API_URL}/auth/refresh`, legacyRefresh ? { refreshToken: legacyRefresh } : {}, { withCredentials: true })
               .then((response) => {
                 if (!response.data?.accessToken) throw new Error('Session refresh returned no access token');
                 localStorage.setItem('hustleup_token', response.data.accessToken);
-                if (response.data.refreshToken) localStorage.setItem('hustleup_refresh', response.data.refreshToken);
+                try { localStorage.removeItem('hustleup_refresh'); } catch { /* storage unavailable */ }
                 return response;
               })
               .finally(() => { refreshRequest = null; });
@@ -115,13 +120,7 @@ api.interceptors.response.use(
           const res = await refreshRequest;
           const newToken = res.data.accessToken;
           localStorage.setItem('hustleup_token', newToken);
-          // The server now ROTATES the refresh token: the one just sent has been deleted
-          // server-side. Failing to store the replacement would leave the stored token
-          // pointing at a row that no longer exists, so the next refresh 400s and the user
-          // is signed out — worse than the problem rotation was added to fix.
-          if (res.data.refreshToken) {
-            localStorage.setItem('hustleup_refresh', res.data.refreshToken);
-          }
+          // The server ROTATES the refresh token; the replacement arrived as a new cookie.
           original.headers.Authorization = `Bearer ${newToken}`;
           return api(original);
         } catch {
@@ -129,10 +128,6 @@ api.interceptors.response.use(
           clearStoredSession();
           window.location.href = '/login';
         }
-      } else {
-        // No refresh token either — clear and redirect
-        clearStoredSession();
-        window.location.href = '/login';
       }
     }
     return Promise.reject(error);
@@ -141,21 +136,24 @@ api.interceptors.response.use(
 
 // Auth
 export const authApi = {
-  register: (data) => api.post('/auth/register', data),
-  login: (data) => api.post('/auth/login', data),
+  // Calls that start or end a session are credentialed, so the browser stores (or sends)
+  // the HttpOnly sign-in cookie the API sets on api.hustlespace.space.
+  register: (data) => api.post('/auth/register', data, { withCredentials: true }),
+  login: (data) => api.post('/auth/login', data, { withCredentials: true }),
+  logout: () => api.post('/auth/logout', {}, { withCredentials: true }),
   me: () => api.get('/auth/me'),
   verifyEmail: (token) => api.get('/auth/verify', { params: { token } }),
   // Six-digit code flow used by onboarding. The code is matched against this specific
   // address server-side, so the email must be sent alongside it.
-  verifyCode: (email, code) => api.post('/auth/verify-code', { email, code }),
+  verifyCode: (email, code) => api.post('/auth/verify-code', { email, code }, { withCredentials: true }),
   resendCode: (email) => api.post('/auth/resend-code', { email }),
   usernameAvailable: (username) => api.get('/auth/username-available', { params: { username } }),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, newPassword) => api.post('/auth/reset-password', { token, newPassword }),
   // Both send an OAuth access token (implicit flow) — verified server-side against each
   // provider's own userinfo/Graph endpoint, not a signed ID token.
-  googleLogin: (accessToken) => api.post('/auth/oauth/google', { accessToken }),
-  facebookLogin: (accessToken) => api.post('/auth/oauth/facebook', { accessToken }),
+  googleLogin: (accessToken) => api.post('/auth/oauth/google', { accessToken }, { withCredentials: true }),
+  facebookLogin: (accessToken) => api.post('/auth/oauth/facebook', { accessToken }, { withCredentials: true }),
 };
 
 // Listings

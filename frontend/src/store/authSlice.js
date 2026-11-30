@@ -4,13 +4,14 @@ import { clearStoredSession } from '../utils/session';
 
 
 // Initial state checks localStorage
-const token = localStorage.getItem('hustleup_token');
 const userStr = localStorage.getItem('hustleup_user');
 const user = userStr ? JSON.parse(userStr) : null;
 
 const initialState = {
   user,
-  isAuthenticated: !!token && !!user,
+  // A stored profile is enough: an expired or missing access token is renewed from the
+  // sign-in cookie on the first request that needs it.
+  isAuthenticated: !!user,
   loading: false,
   error: null,
   // field name -> message, when the backend rejected specific inputs. Null otherwise.
@@ -65,9 +66,10 @@ const applyAuthError = (state, action) => {
 export const loginUser = createAsyncThunk('auth/login', async (credentials, { rejectWithValue }) => {
   try {
     const res = await authApi.login(credentials);
-    const { accessToken, refreshToken, role, fullName, userId } = res.data;
+    const { accessToken, role, fullName, userId } = res.data;
     localStorage.setItem('hustleup_token', accessToken);
-    localStorage.setItem('hustleup_refresh', refreshToken);
+    // The refresh token is kept in the HttpOnly cookie the response just set, not here.
+    try { localStorage.removeItem('hustleup_refresh'); } catch { /* storage unavailable */ }
 
     // Fetch full profile from backend to get onboardingCompleted status
     let userData;
@@ -93,9 +95,10 @@ export const loginUser = createAsyncThunk('auth/login', async (credentials, { re
 async function handleOAuthResponse(apiCall, rejectWithValue) {
   try {
     const res = await apiCall;
-    const { accessToken, refreshToken, role, fullName, userId } = res.data;
+    const { accessToken, role, fullName, userId } = res.data;
     localStorage.setItem('hustleup_token', accessToken);
-    localStorage.setItem('hustleup_refresh', refreshToken);
+    // The refresh token is kept in the HttpOnly cookie the response just set, not here.
+    try { localStorage.removeItem('hustleup_refresh'); } catch { /* storage unavailable */ }
     let userData;
     try {
       const meRes = await authApi.me();
@@ -129,9 +132,10 @@ export const registerUser = createAsyncThunk('auth/register', async (data, { rej
 
     // Still reachable where the server has no way to send mail, in which case withholding
     // the session would lock everyone out rather than protect anything.
-    const { accessToken, refreshToken, role, fullName, userId } = res.data;
+    const { accessToken, role, fullName, userId } = res.data;
     localStorage.setItem('hustleup_token', accessToken);
-    localStorage.setItem('hustleup_refresh', refreshToken);
+    // The refresh token is kept in the HttpOnly cookie the response just set, not here.
+    try { localStorage.removeItem('hustleup_refresh'); } catch { /* storage unavailable */ }
 
     const userData = { id: userId, email: data.email, fullName, role, onboardingCompleted: true };
     localStorage.setItem('hustleup_user', JSON.stringify(userData));
@@ -162,6 +166,9 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     logout(state) {
+      // Ends the server session too, so the sign-in cookie is revoked and expired. Fired and
+      // forgotten: signing out locally must not wait on, or fail with, the network.
+      authApi.logout().catch(() => {});
       // Clears every session-scoped key, not just the auth ones — see utils/session.
       // The cart's in-memory copy is dropped by cartSlice, which listens for this action.
       clearStoredSession();
