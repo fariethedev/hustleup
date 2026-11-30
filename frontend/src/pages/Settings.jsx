@@ -404,10 +404,10 @@ function AccountPanel({ user, onSignOut }) {
             <button
               onClick={sendReset}
               disabled={sending || sent}
-              className="px-4 py-2 rounded-lg bg-white/10 border border-white/10 text-white text-xs font-bold hover:bg-white/15 disabled:opacity-50 transition-colors flex items-center gap-2 shrink-0"
+              className="min-h-11 px-4 rounded-xl bg-[#CDFF00] text-black text-sm font-bold hover:brightness-110 disabled:opacity-60 transition-all flex items-center gap-2 shrink-0"
             >
-              {sending ? <Loader className="w-3.5 h-3.5 animate-spin" /> : <Key className="w-3.5 h-3.5" />}
-              {sent ? 'Link sent' : 'Send link'}
+              {sending ? <Loader className="w-4 h-4 animate-spin" /> : <Key className="w-4 h-4" />}
+              {sent ? 'Link sent' : 'Reset password'}
             </button>
           </div>
         </div>

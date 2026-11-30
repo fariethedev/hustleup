@@ -78,8 +78,10 @@ export default function Login() {
 
         <div className="glass bg-black/60 border border-white/10 rounded-3xl p-6 shadow-2xl backdrop-blur-3xl">
           {error && (
-            <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center flex items-center justify-center gap-2">
-              <CircleX className="w-4 h-4 shrink-0" /> {error}
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center">
+              <p className="flex items-center justify-center gap-2"><CircleX className="w-4 h-4 shrink-0" /> {error}</p>
+              {/* The moment someone is most likely to need it. */}
+              <Link to="/forgot-password" className="mt-1.5 inline-flex min-h-9 items-center font-semibold text-white underline underline-offset-2">Reset your password</Link>
             </div>
           )}
 
@@ -99,7 +101,8 @@ export default function Login() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-sm font-semibold text-gray-300">Password</label>
-                <Link to="/forgot-password" className="text-xs font-semibold text-[#CDFF00] hover:underline">Forgot?</Link>
+                {/* Violet, not lime: lime text all but disappears on the light theme. */}
+                <Link to="/forgot-password" className="inline-flex min-h-9 items-center text-sm font-semibold text-violet-400 underline underline-offset-2 hover:text-violet-300">Forgot password?</Link>
               </div>
               <div className="relative">
                 <input
@@ -131,6 +134,10 @@ export default function Login() {
             >
               {loading ? 'Logging in...' : 'Log in'}
             </button>
+            <p className="text-center text-sm text-gray-400">
+              Forgot your password?{' '}
+              <Link to="/forgot-password" className="font-semibold text-violet-400 underline underline-offset-2 hover:text-violet-300">Reset it</Link>
+            </p>
           </form>
 
           <div className="relative flex items-center justify-center my-4">

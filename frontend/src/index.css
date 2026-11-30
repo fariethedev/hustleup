@@ -347,6 +347,8 @@ a[class*="bg-[#CDFF00]"]:not([class*="rounded-full"]):hover {
   [data-theme="light"] .text-red-400 { color: #b42338; }
   [data-theme="light"] .text-yellow-400 { color: #806000; }
   [data-theme="light"] .text-blue-400 { color: #245ab5; }
+  /* Violet links (e.g. "Forgot password?") were pale #A78BFA on white. */
+  [data-theme="light"] :is(.text-violet-400, .hover\:text-violet-300:hover) { color: #6d28d9; }
   [data-theme="light"] :is(input, textarea)::placeholder { color: #686873; }
   [data-theme="light"] :is(input, textarea, select) { color-scheme: light; }
   [data-theme="light"] ::-webkit-scrollbar-track { background: #f7f7f5; }
