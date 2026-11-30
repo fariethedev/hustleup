@@ -301,8 +301,10 @@ export default function CheckoutScreen() {
               {Object.keys(groups).length > 1 && !inFlight && <Text style={{ color: c.muted, fontSize: 12 }}>Your cart has more than one currency. This payment covers the {currency} items; you’ll pay for the rest next.</Text>}
               {!!error && <Text accessibilityRole="alert" style={{ color: '#FF6B6B', lineHeight: 20 }}>{error}</Text>}
               {inFlight && !verifying && (
-                <Pressable onPress={() => { dropSession(current[0]); setError(''); }} style={{ alignSelf: 'center', minHeight: 40, justifyContent: 'center' }}>
-                  <Text style={{ color: c.muted, fontSize: 12, textDecorationLine: 'underline' }}>Cancel this payment and edit my cart</Text>
+                <Pressable accessibilityRole="button" onPress={() => { dropSession(current[0]); setError(''); }}
+                  style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: c.line, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+                  <Feather name="x-circle" size={16} color={c.text} />
+                  <Text style={{ color: c.text, fontSize: 15, fontWeight: '700' }}>Cancel this payment and edit my cart</Text>
                 </Pressable>
               )}
             </ScrollView>

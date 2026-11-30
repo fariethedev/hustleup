@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { Feather } from '../src/components/native/Icon';
 import * as Haptics from 'expo-haptics';
 import { useCart } from '../src/store/CartProvider';
-import { listingsApi } from '../src/api/client';
+import { bookingsApi, listingsApi, shopsApi } from '../src/api/client';
 import { cartKey, money } from '../src/utils/marketplace';
 import { buyerFee } from '../src/utils/buyerFee';
 import { discoveryCartItem } from '../src/utils/discovery';
@@ -19,6 +19,12 @@ const sellerOf = (item) => item.kind === 'product'
   : { key: `seller:${item.sellerId || 'market'}`, name: item.sellerName || item.seller?.fullName || 'Marketplace seller', icon: 'user', route: item.sellerId ? `/profile/${item.sellerId}` : null };
 const tap = () => { try { Haptics.selectionAsync(); } catch { /* optional */ } };
 const QUICK_BUY = ['GOODS', 'FASHION', 'FOOD'];
+const PAID = ['PAID', 'FULFILLED', 'COMPLETED', 'TRANSFERRED'];
+/** The bookings and shop orders a started payment covers (tolerates older saved sessions). */
+const sessionIds = session => ({
+  bookings: session.bookingIds || (session.kind !== 'product' ? session.orderIds || [] : []),
+  shopOrders: session.shopOrderIds || (session.kind === 'product' ? session.orderIds || [] : []),
+});
 
 /** One pill: minus (a bin at 1), the count, plus. */
 function Stepper({ value, max = 99, onChange, onRemove, label, c }) {
@@ -47,8 +53,45 @@ export default function CartScreen() {
   const router = useRouter();
   const c = usePalette();
   const insets = useSafeAreaInsets();
-  const { items, add, quantity, ready, sessions, isPending, storageError } = useCart();
+  const { items, add, quantity, ready, sessions, isPending, storageError, finishSession, dropSession } = useCart();
   const [suggestions, setSuggestions] = useState([]);
+  const [cancelling, setCancelling] = useState(false);
+
+  /**
+   * Lets go of a payment that was started but never finished, so its items can be edited again.
+   * Checks with the server first: if it actually went through, the items are cleared and the
+   * buyer is pointed at their orders instead of being told nothing was charged.
+   */
+  const cancelPayment = (group) => {
+    const session = sessions[group];
+    if (!session || cancelling) return;
+    Alert.alert('Cancel this payment?', 'If you did not finish paying, nothing is charged and your items become editable again.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Cancel payment', style: 'destructive', onPress: async () => {
+        setCancelling(true);
+        try {
+          const ids = sessionIds(session);
+          const sessionId = session.sessionId || session.url?.match(/cs_(test|live)_[A-Za-z0-9]+/)?.[0];
+          if (sessionId) await bookingsApi.confirmPayment(sessionId).catch(() => {});
+          const [b, o] = await Promise.all([
+            ids.bookings.length ? bookingsApi.getAll().then(r => r.data || []).catch(() => []) : [],
+            ids.shopOrders.length ? shopsApi.orders().then(r => r.data || []).catch(() => []) : [],
+          ]);
+          const all = [...b.filter(x => ids.bookings.includes(x.id)), ...o.filter(x => ids.shopOrders.includes(x.id))];
+          if (all.length && all.every(x => PAID.includes(x.status) || PAID.includes(x.paymentStatus))) {
+            finishSession(group);
+            Alert.alert('Already paid', 'That payment went through, so those items are now in your orders.', [
+              { text: 'OK', style: 'cancel' }, { text: 'View orders', onPress: () => router.push('/profile/orders') },
+            ]);
+            return;
+          }
+          LayoutAnimation.easeInEaseOut();
+          dropSession(group);
+        } finally { setCancelling(false); }
+      } },
+    ]);
+  };
+  const groupOf = item => Object.entries(sessions).find(([, s]) => s?.keys?.includes(cartKey(item)))?.[0];
 
   useFocusEffect(useCallback(() => {
     let alive = true;
@@ -153,6 +196,13 @@ export default function CartScreen() {
                 <Text style={{ color: c.purple, fontWeight: '800', fontSize: 14 }}>Finish</Text>
               </Pressable>
             )}
+            {inProgress && (
+              <Pressable onPress={() => cancelPayment(Object.keys(sessions)[0])} disabled={cancelling} accessibilityRole="button"
+                style={{ marginHorizontal: 20, marginTop: -12, alignSelf: 'flex-start', minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {cancelling ? <ActivityIndicator size="small" color={c.muted} /> : <Feather name="x-circle" size={16} color={c.muted} />}
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' }}>Cancel payment and edit my cart</Text>
+              </Pressable>
+            )}
 
             {sellers.map(group => (
               <View key={group.key} style={{ marginHorizontal: 20, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
@@ -170,7 +220,7 @@ export default function CartScreen() {
                   return (
                     <View key={cartKey(item)}>
                       {divider}
-                      <View style={{ flexDirection: 'row', gap: 14, padding: 16, opacity: locked ? 0.6 : 1 }}>
+                      <View style={{ flexDirection: 'row', gap: 14, padding: 16 }}>
                         <Pressable onPress={() => item.kind !== 'product' && router.push({ pathname: '/listing/[id]', params: { id: item.id } })} accessibilityLabel={`View ${name}`}>
                           {photo ? <Image source={{ uri: mediaUrl(photo) }} style={{ width: 84, height: 105, borderRadius: 14, backgroundColor: c.soft }} contentFit="cover" />
                             : <View style={{ width: 84, height: 105, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={22} color={c.muted} /></View>}
@@ -185,9 +235,13 @@ export default function CartScreen() {
                             {locked
                               ? <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.purpleSoft, justifyContent: 'center' }}><Text style={{ color: c.purple, fontSize: 13, fontWeight: '700' }}>In checkout</Text></View>
                               : <Stepper value={item.quantity} max={max} label={name} c={c} onChange={v => quantity(item, v)} onRemove={() => remove(item)} />}
-                            {!locked && <Pressable onPress={() => remove(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${name}`} style={{ minHeight: 40, justifyContent: 'center' }}>
-                              <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' }}>Remove</Text>
-                            </Pressable>}
+                            {locked
+                              ? <Pressable onPress={() => cancelPayment(groupOf(item))} disabled={cancelling} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Cancel the payment holding ${name}`} style={{ minHeight: 40, justifyContent: 'center' }}>
+                                <Text style={{ color: c.text, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' }}>Cancel payment</Text>
+                              </Pressable>
+                              : <Pressable onPress={() => remove(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${name}`} style={{ minHeight: 40, justifyContent: 'center' }}>
+                                <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' }}>Remove</Text>
+                              </Pressable>}
                           </View>
                         </View>
                       </View>
