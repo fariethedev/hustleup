@@ -20,25 +20,28 @@ const sellerOf = (item) => item.kind === 'product'
 const tap = () => { try { Haptics.selectionAsync(); } catch { /* optional */ } };
 const QUICK_BUY = ['GOODS', 'FASHION', 'FOOD'];
 
-function Stepper({ value, min = 1, max = 99, onChange, label, c }) {
+/** One pill: minus (a bin at 1), the count, plus. */
+function Stepper({ value, max = 99, onChange, onRemove, label, c }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Pressable disabled={value <= min} onPress={() => { tap(); onChange(value - 1); }} accessibilityLabel={`One fewer ${label}`} hitSlop={6}
-        style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: value <= min ? 0.35 : 1 }}>
-        <Feather name="minus" size={14} color={c.text} />
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: c.line, borderRadius: 22 }}>
+      <Pressable onPress={() => { tap(); if (value > 1) onChange(value - 1); else onRemove(); }} hitSlop={4}
+        accessibilityRole="button" accessibilityLabel={value > 1 ? `One fewer ${label}` : `Remove ${label}`}
+        style={{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+        <Feather name={value > 1 ? 'minus' : 'trash-2'} size={16} color={value > 1 ? c.text : c.danger} />
       </Pressable>
-      <Text style={{ color: c.text, fontWeight: '800', fontSize: 15, minWidth: 26, textAlign: 'center' }} accessibilityLabel={`Quantity ${value}`}>{value}</Text>
-      <Pressable disabled={value >= max} onPress={() => { tap(); onChange(value + 1); }} accessibilityLabel={`One more ${label}`} hitSlop={6}
-        style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', opacity: value >= max ? 0.35 : 1 }}>
-        <Feather name="plus" size={14} color={c.onLime} />
+      <Text accessibilityLabel={`Quantity ${value}`} style={{ color: c.text, fontWeight: '800', fontSize: 15, minWidth: 22, textAlign: 'center' }}>{value}</Text>
+      <Pressable disabled={value >= max} onPress={() => { tap(); onChange(value + 1); }} hitSlop={4}
+        accessibilityRole="button" accessibilityLabel={`One more ${label}`}
+        style={{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center', opacity: value >= max ? 0.35 : 1 }}>
+        <Feather name="plus" size={16} color={c.text} />
       </Pressable>
     </View>
   );
 }
 
 /**
- * The cart: each item on its own card under its seller, a summary of what you will pay,
- * a few suggestions, and one way forward. Paying happens on the checkout screen.
+ * The cart, in the same clean style as the listing page: items grouped by seller and split by
+ * thin dividers, a plain summary, a few photo-first suggestions and one way forward.
  */
 export default function CartScreen() {
   const router = useRouter();
@@ -70,6 +73,7 @@ export default function CartScreen() {
   const subtotal = items.reduce((t, item) => t + Number(item.price) * item.quantity, 0);
   const delivery = items.reduce((t, item) => t + Number(item.shippingPrice || 0), 0);
   const protection = buyerFee(items.map(item => Number(item.price) * item.quantity));
+  const total = subtotal + delivery + protection;
   const inProgress = Object.keys(sessions).length > 0;
   const inCartKeys = new Set(items.map(cartKey));
   const ideas = suggestions.filter(l => !inCartKeys.has(cartKey(discoveryCartItem(l))));
@@ -79,29 +83,29 @@ export default function CartScreen() {
     { text: 'Keep', style: 'cancel' },
     { text: 'Empty cart', style: 'destructive', onPress: () => { LayoutAnimation.easeInEaseOut(); items.filter(i => !isPending(i)).forEach(i => quantity(i, 0)); } },
   ]);
+  const divider = <View style={{ height: 1, backgroundColor: c.line }} />;
 
   const Suggestions = ideas.length > 0 && (
-    <View style={{ gap: 10 }}>
-      <Text style={{ color: c.text, fontSize: 16, fontWeight: '800', paddingHorizontal: 16 }}>{items.length ? 'You might also like' : 'Popular right now'}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+    <View style={{ gap: 12 }}>
+      <Text style={{ color: c.text, fontSize: 18, fontWeight: '800', paddingHorizontal: 20 }}>{items.length ? 'You might also like' : 'Popular right now'}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
         {ideas.map(l => {
           const photo = l.mediaUrls?.[0] || l.imageUrl;
           return (
-            <View key={l.id} style={{ width: 148, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
-              <Pressable onPress={() => router.push({ pathname: '/listing/[id]', params: { id: l.id } })} accessibilityRole="button" accessibilityLabel={`View ${l.title}`}>
-                {photo ? <Image source={{ uri: mediaUrl(photo) }} style={{ width: '100%', height: 120, backgroundColor: c.soft }} contentFit="cover" />
-                  : <View style={{ height: 120, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={22} color={c.muted} /></View>}
-              </Pressable>
-              <View style={{ padding: 10, gap: 6 }}>
-                <Text numberOfLines={2} style={{ color: c.text, fontSize: 13, fontWeight: '600', lineHeight: 17, minHeight: 34 }}>{l.title}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '800' }}>{money(l.price, l.currency)}</Text>
-                  <Pressable onPress={() => { tap(); add(discoveryCartItem(l)); }} accessibilityRole="button" accessibilityLabel={`Add ${l.title} to cart`} hitSlop={6}
-                    style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
-                    <Feather name="plus" size={16} color={c.onLime} />
-                  </Pressable>
+            <View key={l.id} style={{ width: 150, gap: 8 }}>
+              <Pressable onPress={() => router.push({ pathname: '/listing/[id]', params: { id: l.id } })} accessibilityRole="button" accessibilityLabel={`View ${l.title}`}
+                style={{ borderRadius: 16, overflow: 'hidden', backgroundColor: c.soft }}>
+                {photo ? <Image source={{ uri: mediaUrl(photo) }} style={{ width: 150, height: 188 }} contentFit="cover" />
+                  : <View style={{ width: 150, height: 188, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={24} color={c.muted} /></View>}
+                <View style={{ position: 'absolute', left: 8, bottom: 8, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: c.card, justifyContent: 'center' }}>
+                  <Text style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>{money(l.price, l.currency)}</Text>
                 </View>
-              </View>
+                <Pressable onPress={() => { tap(); add(discoveryCartItem(l)); }} accessibilityRole="button" accessibilityLabel={`Add ${l.title} to cart`} hitSlop={6}
+                  style={{ position: 'absolute', right: 8, bottom: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center' }}>
+                  <Feather name="plus" size={16} color={c.onLime} />
+                </Pressable>
+              </Pressable>
+              <Text numberOfLines={2} style={{ color: c.text, fontSize: 13, fontWeight: '600', lineHeight: 18 }}>{l.title}</Text>
             </View>
           );
         })}
@@ -111,54 +115,52 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
         <BackButton />
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>Cart</Text>
-          {count > 0 && <View style={{ paddingHorizontal: 9, height: 24, borderRadius: 12, backgroundColor: c.soft, justifyContent: 'center' }}><Text style={{ color: c.text, fontSize: 12, fontWeight: '800' }}>{count} item{count === 1 ? '' : 's'}</Text></View>}
-        </View>
-        {items.length > 0 && <Pressable onPress={clearAll} hitSlop={10} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: c.muted, fontSize: 13, fontWeight: '700' }}>Clear all</Text></Pressable>}
+        <View style={{ flex: 1 }} />
+        {items.length > 0 && <Pressable onPress={clearAll} hitSlop={10} accessibilityRole="button" style={{ minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' }}><Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>Clear all</Text></Pressable>}
       </View>
 
       {!ready ? <ActivityIndicator color={c.purple} style={{ marginTop: 40 }} /> : !items.length ? (
-        <ScrollView contentContainerStyle={{ paddingTop: 40, paddingBottom: 40 + insets.bottom, gap: 28 }}>
+        <ScrollView contentContainerStyle={{ paddingTop: 24, paddingBottom: 40 + insets.bottom, gap: 32 }}>
           <View style={{ alignItems: 'center', paddingHorizontal: 32, gap: 10 }}>
-            <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.purpleSoft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
-              <Feather name="shopping-bag" size={40} color={c.purple} />
+            <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
+              <Feather name="shopping-bag" size={38} color={c.text} />
             </View>
-            <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Your cart is empty</Text>
-            <Text style={{ color: c.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 }}>Add things from any seller and pay for them all at once.</Text>
-            <Pressable onPress={() => router.push('/(tabs)/explore')} style={({ pressed }) => ({ marginTop: 10, height: 48, paddingHorizontal: 26, borderRadius: 24, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-              <Text style={{ color: c.onLime, fontWeight: '800', fontSize: 15 }}>Start shopping</Text>
+            <Text style={{ color: c.text, fontSize: 22, fontWeight: '800' }}>Your cart is empty</Text>
+            <Text style={{ color: c.muted, fontSize: 15, textAlign: 'center', lineHeight: 22 }}>Add things from any seller and pay for them all at once.</Text>
+            <Pressable onPress={() => router.push('/(tabs)/explore')} style={({ pressed }) => ({ marginTop: 12, height: 52, paddingHorizontal: 28, borderRadius: 26, backgroundColor: c.lime, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+              <Text style={{ color: c.onLime, fontWeight: '900', fontSize: 16 }}>Start shopping</Text>
             </Pressable>
           </View>
           {Suggestions}
         </ScrollView>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingTop: 4, gap: 16, paddingBottom: 130 + insets.bottom }} showsVerticalScrollIndicator={false}>
-            <View style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: c.purpleSoft }}>
-              <Feather name="shield-check" size={18} color={c.purple} />
-              <Text style={{ flex: 1, color: c.text, fontSize: 13 }}><Text style={{ fontWeight: '800' }}>Buyer protection.</Text> Sellers are paid only after you confirm your order arrived.</Text>
+          <ScrollView contentContainerStyle={{ gap: 24, paddingBottom: 140 + insets.bottom }} showsVerticalScrollIndicator={false}>
+            <View style={{ paddingHorizontal: 20, gap: 4 }}>
+              <Text style={{ color: c.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.4 }}>Your cart</Text>
+              <Text style={{ color: c.muted, fontSize: 15 }}>{count} item{count === 1 ? '' : 's'} from {sellers.length} seller{sellers.length === 1 ? '' : 's'}</Text>
             </View>
 
             {inProgress && (
-              <Pressable onPress={() => router.push('/checkout')} style={{ marginHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.purple }}>
+              <Pressable onPress={() => router.push('/checkout')} accessibilityRole="button" style={{ marginHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.purpleSoft }}>
                 <Feather name="clock" size={18} color={c.purple} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>Payment in progress</Text>
-                  <Text style={{ color: c.muted, fontSize: 12 }}>Some items are held until you finish or cancel it.</Text>
+                  <Text style={{ color: c.muted, fontSize: 13 }}>Some items are held until you finish or cancel it.</Text>
                 </View>
-                <Text style={{ color: c.purple, fontWeight: '800', fontSize: 13 }}>Finish</Text>
+                <Text style={{ color: c.purple, fontWeight: '800', fontSize: 14 }}>Finish</Text>
               </Pressable>
             )}
 
             {sellers.map(group => (
-              <View key={group.key} style={{ gap: 8, paddingHorizontal: 16 }}>
-                <Pressable disabled={!group.route} onPress={() => router.push(group.route)} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
-                  <Feather name={group.icon} size={15} color={c.muted} />
-                  <Text style={{ color: c.text, fontWeight: '800', fontSize: 14, flex: 1 }} numberOfLines={1}>{group.name}</Text>
-                  {!!group.route && <Text style={{ color: c.purple, fontSize: 12, fontWeight: '700' }}>Visit</Text>}
+              <View key={group.key} style={{ marginHorizontal: 20, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
+                <Pressable disabled={!group.route} onPress={() => router.push(group.route)} accessibilityRole="button"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, minHeight: 56 }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name={group.icon} size={15} color={c.text} /></View>
+                  <Text style={{ color: c.text, fontWeight: '700', fontSize: 15, flex: 1 }} numberOfLines={1}>{group.name}</Text>
+                  {!!group.route && <Feather name="chevron-right" size={18} color={c.muted} />}
                 </Pressable>
                 {group.rows.map(item => {
                   const locked = isPending(item);
@@ -166,27 +168,27 @@ export default function CartScreen() {
                   const photo = item.mediaUrls?.[0] || item.imageUrl;
                   const name = item.title || item.name;
                   return (
-                    <View key={cartKey(item)} style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, opacity: locked ? 0.6 : 1,
-                      shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }}>
-                      <Pressable onPress={() => item.kind !== 'product' && router.push({ pathname: '/listing/[id]', params: { id: item.id } })} accessibilityLabel={`View ${name}`}>
-                        {photo ? <Image source={{ uri: mediaUrl(photo) }} style={{ width: 92, height: 92, borderRadius: 14, backgroundColor: c.soft }} contentFit="cover" />
-                          : <View style={{ width: 92, height: 92, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={22} color={c.muted} /></View>}
-                      </Pressable>
-                      <View style={{ flex: 1, justifyContent: 'space-between' }}>
-                        <View style={{ flexDirection: 'row', gap: 6 }}>
-                          <Text style={{ flex: 1, color: c.text, fontWeight: '700', fontSize: 14, lineHeight: 19 }} numberOfLines={2}>{name}</Text>
-                          {!locked && <Pressable onPress={() => remove(item)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remove ${name}`} style={{ width: 30, height: 30, alignItems: 'center', justifyContent: 'center', marginTop: -4, marginRight: -4 }}>
-                            <Feather name="trash-2" size={16} color={c.muted} />
-                          </Pressable>}
-                        </View>
-                        <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>{Number(item.shippingPrice) > 0 ? `+ ${money(item.shippingPrice, item.currency)} delivery` : 'Free delivery'}{max < 99 ? ` · ${max} left` : ''}</Text>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-                          <View>
-                            <Text style={{ color: c.text, fontWeight: '900', fontSize: 16 }}>{money(Number(item.price) * item.quantity, item.currency)}</Text>
-                            {item.quantity > 1 && <Text style={{ color: c.muted, fontSize: 11 }}>{money(item.price, item.currency)} each</Text>}
+                    <View key={cartKey(item)}>
+                      {divider}
+                      <View style={{ flexDirection: 'row', gap: 14, padding: 16, opacity: locked ? 0.6 : 1 }}>
+                        <Pressable onPress={() => item.kind !== 'product' && router.push({ pathname: '/listing/[id]', params: { id: item.id } })} accessibilityLabel={`View ${name}`}>
+                          {photo ? <Image source={{ uri: mediaUrl(photo) }} style={{ width: 84, height: 105, borderRadius: 14, backgroundColor: c.soft }} contentFit="cover" />
+                            : <View style={{ width: 84, height: 105, borderRadius: 14, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="image" size={22} color={c.muted} /></View>}
+                        </Pressable>
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Text style={{ color: c.text, fontWeight: '700', fontSize: 15, lineHeight: 20 }} numberOfLines={2}>{name}</Text>
+                          <Text style={{ color: c.text, fontWeight: '900', fontSize: 17 }}>{money(Number(item.price) * item.quantity, item.currency)}</Text>
+                          <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+                            {item.quantity > 1 ? `${money(item.price, item.currency)} each · ` : ''}{Number(item.shippingPrice) > 0 ? `+ ${money(item.shippingPrice, item.currency)} delivery` : 'Free delivery'}{max < 99 ? ` · ${max} left` : ''}
+                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+                            {locked
+                              ? <View style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.purpleSoft, justifyContent: 'center' }}><Text style={{ color: c.purple, fontSize: 13, fontWeight: '700' }}>In checkout</Text></View>
+                              : <Stepper value={item.quantity} max={max} label={name} c={c} onChange={v => quantity(item, v)} onRemove={() => remove(item)} />}
+                            {!locked && <Pressable onPress={() => remove(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${name}`} style={{ minHeight: 40, justifyContent: 'center' }}>
+                              <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600', textDecorationLine: 'underline' }}>Remove</Text>
+                            </Pressable>}
                           </View>
-                          {locked ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: c.purpleSoft }}><Text style={{ color: c.purple, fontSize: 12, fontWeight: '700' }}>In checkout</Text></View>
-                            : <Stepper value={item.quantity} max={max} label={name} c={c} onChange={v => quantity(item, v)} />}
                         </View>
                       </View>
                     </View>
@@ -195,31 +197,34 @@ export default function CartScreen() {
               </View>
             ))}
 
-            {single && (
-              <View style={{ marginHorizontal: 16, padding: 16, borderRadius: 18, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, gap: 8 }}>
-                <Text style={{ color: c.text, fontSize: 15, fontWeight: '800', marginBottom: 2 }}>Order summary</Text>
+            {single ? (
+              <View style={{ marginHorizontal: 20, gap: 12 }}>
+                <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Summary</Text>
                 <Row c={c} label={`Items (${count})`} value={money(subtotal, single)} />
                 <Row c={c} label="Delivery" value={delivery ? money(delivery, single) : 'Free'} />
                 {protection > 0 && <Row c={c} label="Buyer protection" value={money(protection, single)} />}
-                <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />
-                <Row c={c} label="Total" value={money(subtotal + delivery + protection, single)} strong />
+                {divider}
+                <Row c={c} label="Total" value={money(total, single)} strong />
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 4 }}>
+                  <Feather name="shield" size={17} color={c.purple} style={{ marginTop: 1 }} />
+                  <Text style={{ flex: 1, color: c.muted, fontSize: 13, lineHeight: 19 }}>Sellers are paid only after you confirm your order arrived as described.</Text>
+                </View>
               </View>
-            )}
-            {!single && <Text style={{ marginHorizontal: 16, color: c.muted, fontSize: 13 }}>Prices are in {currencies.join(' and ')}, so you pay once per currency at checkout.</Text>}
+            ) : <Text style={{ marginHorizontal: 20, color: c.muted, fontSize: 14, lineHeight: 20 }}>Prices are in {currencies.join(' and ')}, so you pay once per currency at checkout.</Text>}
 
             {Suggestions}
-            {!!storageError && <Text style={{ marginHorizontal: 16, color: c.danger, fontSize: 13 }}>{storageError}</Text>}
+            {!!storageError && <Text style={{ marginHorizontal: 20, color: c.danger, fontSize: 13 }}>{storageError}</Text>}
           </ScrollView>
 
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 12, backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.line }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.muted, fontSize: 12 }}>{single ? 'Total' : 'Multiple currencies'}</Text>
-              <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }} numberOfLines={1}>{single ? money(subtotal + delivery + protection, single) : `${count} items`}</Text>
+              <Text style={{ color: c.text, fontSize: 19, fontWeight: '900' }} numberOfLines={1}>{single ? money(total, single) : `${count} items`}</Text>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`Checkout, ${count} items`} onPress={() => router.push('/checkout')}
-              style={({ pressed }) => ({ height: 52, paddingHorizontal: 26, borderRadius: 26, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.88 : 1 })}>
+              style={({ pressed }) => ({ minHeight: 52, paddingHorizontal: 26, borderRadius: 26, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.88 : 1 })}>
               <Feather name="lock" size={16} color={c.onLime} />
-              <Text style={{ color: c.onLime, fontWeight: '800', fontSize: 16 }}>Checkout</Text>
+              <Text style={{ color: c.onLime, fontWeight: '900', fontSize: 16 }}>Checkout</Text>
             </Pressable>
           </View>
         </>
@@ -231,8 +236,8 @@ export default function CartScreen() {
 function Row({ c, label, value, strong }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ color: strong ? c.text : c.muted, fontSize: strong ? 16 : 14, fontWeight: strong ? '800' : '500' }}>{label}</Text>
-      <Text style={{ color: c.text, fontSize: strong ? 16 : 14, fontWeight: strong ? '900' : '600' }}>{value}</Text>
+      <Text style={{ color: strong ? c.text : c.muted, fontSize: strong ? 17 : 15, fontWeight: strong ? '800' : '500' }}>{label}</Text>
+      <Text style={{ color: c.text, fontSize: strong ? 17 : 15, fontWeight: strong ? '900' : '600' }}>{value}</Text>
     </View>
   );
 }
