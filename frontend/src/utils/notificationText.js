@@ -7,7 +7,7 @@ const HEADLINES = {
   BOOKING_COUNTER: 'New counter-offer', OFFER: 'New offer', ORDER: 'Order update', BOOKING: 'Booking update',
   PAYOUT: 'Payout sent', PROTECTION_CLAIM: 'Problem reported', FOLLOW: 'New follower', FOLLOW_REQUEST: 'Follow request',
   DATING_MATCH: "It's a match", DATING_SUPER_LIKE: 'Someone super liked you', RENTAL_VIEWING: 'Viewing update',
-  POST: 'New post', REPOST: 'Your post was shared', LISTING: 'Listing update', APPOINTMENT: 'Appointment update',
+  POST: 'New post', REPOST: 'Your post was shared', LISTING: 'Listing update', APPOINTMENT: 'Appointment update', MY_APPOINTMENT: 'Your appointment',
   SHOP_ANNOUNCEMENT: 'Shop update',
 };
 const clip = (text, n) => {

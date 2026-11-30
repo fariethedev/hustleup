@@ -167,6 +167,7 @@ public class ShopController {
                 .accentColor(trimToNull(body.getAccentColor()) == null ? "#CDFF00" : body.getAccentColor().trim())
                 // Falls back to the seller's own city so a new shop is on the map immediately.
                 .city(trimToNull(body.getCity()) == null ? me.getCity() : body.getCity().trim())
+                .address(clipAddress(body.getAddress()))
                 .published(body.getPublished() == null || body.getPublished())
                 .build();
 
@@ -199,6 +200,7 @@ public class ShopController {
         if (body.getBannerUrl() != null)   shop.setBannerUrl(trimToNull(body.getBannerUrl()));
         if (body.getAccentColor() != null) shop.setAccentColor(trimToNull(body.getAccentColor()));
         if (body.getCity() != null)        shop.setCity(trimToNull(body.getCity()));
+        if (body.getAddress() != null)     shop.setAddress(clipAddress(body.getAddress()));
         if (body.getPublished() != null)   shop.setPublished(body.getPublished());
         if (body.getHighlights() != null) {
             try { ShopHighlight.validate(body.getHighlights()); }
@@ -362,5 +364,12 @@ public class ShopController {
         } else if (Boolean.TRUE.equals(body.getStockTracked()) && product.getStockQuantity() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter the number of units in stock");
         }
+    }
+
+    /** Trimmed, blank as null, and held to the column's 300 characters. */
+    private static String clipAddress(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        String s = raw.trim();
+        return s.length() > 300 ? s.substring(0, 300) : s;
     }
 }

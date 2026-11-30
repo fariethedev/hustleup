@@ -98,6 +98,13 @@ public class Shop {
     private String city;
 
     /**
+     * Street address customers come to, for shops that take appointments (a barber, a salon).
+     * Shown on the shop and on every customer's booking, so they know where to go.
+     */
+    @Column(length = 300)
+    private String address;
+
+    /**
      * Whether the shop appears in public browse results. Lets a seller take their storefront
      * down for a rework without deleting it and losing their products.
      */

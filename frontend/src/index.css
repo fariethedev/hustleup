@@ -300,6 +300,17 @@ a[class*="bg-[#CDFF00]"]:not([class*="rounded-full"]):hover {
   color-scheme: light;
 }
 
+/* Date and time fields on the dark theme. Without a dark colour scheme the browser draws the
+   calendar icon (and its popup) in black, invisible on the dark inputs, so the picker looked
+   broken. Light theme keeps its own rule below. */
+:root:not([data-theme="light"]) :is(input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"]) {
+  color-scheme: dark;
+}
+:is(input[type="date"], input[type="time"], input[type="datetime-local"])::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+}
+
 [data-theme="light"] body {
     /* Same dotted backdrop, dialled down — at full strength on white it reads as
        a printing fault rather than texture. Same lime as the dark theme's dots, not the

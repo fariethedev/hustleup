@@ -102,6 +102,10 @@ public class ShopOrder {
     @Column(name = "customer_phone")
     private String customerPhone;
 
+    /** Where to send it. Null for collection, digital goods and orders placed before V51. */
+    @Column(name = "delivery_address", columnDefinition = "TEXT")
+    private String deliveryAddress;
+
     @Column(columnDefinition = "TEXT")
     private String notes;
 

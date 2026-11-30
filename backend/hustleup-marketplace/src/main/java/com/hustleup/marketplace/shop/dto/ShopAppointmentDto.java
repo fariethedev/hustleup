@@ -15,6 +15,10 @@ public class ShopAppointmentDto {
     private UUID shopServiceId;
     private UUID shopId;
     private String shopName;
+    /** Where to go, and the shop's slug for linking back to it. Filled for the customer's own list. */
+    private String shopAddress;
+    private String shopCity;
+    private String shopSlug;
     private UUID slotId;
     private LocalDateTime startTime;
     private LocalDateTime endTime;

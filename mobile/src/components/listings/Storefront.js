@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, Share, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, ScrollView, Share, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -131,6 +131,7 @@ export default function Storefront({ shopId }) {
                 {shop.ownerVerified && <MaterialCommunityIcons name="check-decagram" size={18} color={c.purple} accessibilityLabel="Verified" />}
               </View>
               <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>{[shop.category, shop.city].filter(Boolean).join(' · ') || 'Local shop'}</Text>
+              {!!shop.address && <Text numberOfLines={2} accessibilityRole="link" onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([shop.address, shop.city].filter(Boolean).join(', '))}`)} style={{ color: c.purple, fontSize: 13 }}>{shop.address}</Text>}
               {!!shop.ownerName && <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>by {shop.ownerName}</Text>}
             </View>
           </View>

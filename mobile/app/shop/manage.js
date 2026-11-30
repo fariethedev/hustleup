@@ -93,7 +93,7 @@ export default function ManageShop() {
       const { data, status } = await shopsApi.mine();
       if (status === 204 || !data?.id) { router.replace('/shop/create'); return; }
       setShop(data);
-      setDetails(d => d || { name: data.name || '', tagline: data.tagline || '', city: data.city || '', description: data.description || '' });
+      setDetails(d => d || { name: data.name || '', tagline: data.tagline || '', city: data.city || '', address: data.address || '', description: data.description || '' });
       if (data.appointmentBased) {
         const list = (await shopsApi.services(data.id)).data || [];
         setServices(list);
@@ -307,6 +307,7 @@ export default function ManageShop() {
           <Field label="Shop name" c={c}><TextInput value={details.name} onChangeText={v => setDetails(d => ({ ...d, name: v }))} style={input} maxLength={80} /></Field>
           <Field label="Tagline" c={c} hint="One line customers see under your name."><TextInput value={details.tagline} onChangeText={v => setDetails(d => ({ ...d, tagline: v }))} placeholder="e.g. Fresh cuts, no waiting" placeholderTextColor={c.muted} style={input} maxLength={120} /></Field>
           <Field label="City" c={c}><TextInput value={details.city} onChangeText={v => setDetails(d => ({ ...d, city: v }))} placeholder="e.g. Lublin" placeholderTextColor={c.muted} style={input} /></Field>
+          <Field label="Address" c={c} hint={shop.appointmentBased ? 'Where customers come for their appointment. Shown on your shop and on their booking.' : 'Shown on your shop, if customers can visit you.'}><TextInput value={details.address} onChangeText={v => setDetails(d => ({ ...d, address: v }))} placeholder="e.g. ul. Krakowskie Przedmieście 12/3" placeholderTextColor={c.muted} autoComplete="street-address" maxLength={300} style={input} /></Field>
           <Field label="About your shop" c={c}><TextInput value={details.description} onChangeText={v => setDetails(d => ({ ...d, description: v }))} multiline placeholder="What you sell, opening hours, how to find you…" placeholderTextColor={c.muted} style={[input, { minHeight: 110, paddingTop: 12, textAlignVertical: 'top' }]} /></Field>
           <PrimaryButton label="Save details" c={c} busy={busy === 'details'} onPress={() => run('details', () => shopsApi.update(shop.id, details), 'Shop updated')} />
           <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center' }}>Highlights are edited on your shop page: tap View, then New under Highlights.</Text>

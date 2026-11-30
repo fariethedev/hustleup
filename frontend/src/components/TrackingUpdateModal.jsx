@@ -3,6 +3,16 @@ import { motion as Motion } from 'framer-motion';
 import { CircleX, Loader, Forklift, CircleSlash, Package, PackageCheck, Truck, CheckCircle, MapPin, CreditCard } from 'lucide-react';
 import { getMethod, stepsFor, stepLabel, stepIndex } from '../utils/shipping';
 import { dispatchToast } from '../api/client';
+import DeliverTo from './DeliverTo';
+
+/** Today as YYYY-MM-DD in local time, the floor for an expected delivery date. */
+const todayLocal = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+
+/** The server sends a date as "2026-12-04" (or, from some serialisers, [2026, 12, 4]); a date input only takes the first. */
+function asDateValue(v) {
+  if (Array.isArray(v) && v.length >= 3) return `${v[0]}-${String(v[1]).padStart(2, '0')}-${String(v[2]).padStart(2, '0')}`;
+  return typeof v === 'string' ? v.slice(0, 10) : '';
+}
 
 /**
  * The seller's side: telling the buyer where their order has got to.
@@ -35,7 +45,7 @@ export default function TrackingUpdateModal({ order, title, onSubmit, onDone, on
     trackingNumber: fulfilment.trackingNumber || '',
     trackingUrl: fulfilment.trackingUrl || '',
     dropoffPoint: fulfilment.dropoffPoint || '',
-    estimatedDelivery: fulfilment.estimatedDelivery || '',
+    estimatedDelivery: asDateValue(fulfilment.estimatedDelivery),
     note: '',
   });
   const [saving, setSaving] = useState(false);
@@ -83,6 +93,9 @@ export default function TrackingUpdateModal({ order, title, onSubmit, onDone, on
             <CircleX className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Whose order this is and where it goes, so "Delivered" always has a who and a where. */}
+        <div className="mb-3"><DeliverTo order={order} compact /></div>
 
         <div className="flex items-center gap-1.5 mb-4 px-3 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-[10px] font-black tracking-widest text-gray-400">
           {meta?.icon ? <meta.icon className="w-3.5 h-3.5 text-[#CDFF00]" /> : <Forklift className="w-3.5 h-3.5 text-[#CDFF00]" />}
@@ -162,15 +175,24 @@ export default function TrackingUpdateModal({ order, title, onSubmit, onDone, on
           )}
 
           <div>
-            <label className="block text-[10px] font-black tracking-widest text-gray-500 mb-1.5">
-              Expected by
+            <label htmlFor="expected-by" className="block text-[10px] font-black tracking-widest text-gray-500 mb-1.5">
+              Expected by (optional)
             </label>
-            <input
-              type="date"
-              value={form.estimatedDelivery}
-              onChange={(e) => set('estimatedDelivery', e.target.value)}
-              className="w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-[#CDFF00]"
-            />
+            <div className="flex gap-2">
+              <input
+                id="expected-by"
+                type="date"
+                min={todayLocal()}
+                value={form.estimatedDelivery}
+                onChange={(e) => set('estimatedDelivery', e.target.value)}
+                // Clicking anywhere in the field opens the calendar, not just the small icon.
+                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* older browsers: typing still works */ } }}
+                className="date-field flex-1 min-h-11 cursor-pointer bg-white/[0.04] border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm outline-none focus:border-[#CDFF00]"
+              />
+              {form.estimatedDelivery && (
+                <button type="button" onClick={() => set('estimatedDelivery', '')} className="min-h-11 px-3 rounded-xl border border-white/10 text-xs text-gray-300 hover:bg-white/5">Clear</button>
+              )}
+            </div>
           </div>
 
           <div>

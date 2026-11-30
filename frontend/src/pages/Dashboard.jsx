@@ -20,6 +20,8 @@ import PlatformFeedbackModal from '../components/PlatformFeedbackModal';
 import OrderTracker from '../components/OrderTracker';
 import PublishingPanel from '../components/PublishingPanel';
 import TrackingUpdateModal from '../components/TrackingUpdateModal';
+import DeliverTo from '../components/DeliverTo';
+import MyAppointments from '../components/MyAppointments';
 import ClaimModal from '../components/ClaimModal';
 import SmartImage from '../components/SmartImage';
 import { isComplete } from '../utils/shipping';
@@ -42,7 +44,10 @@ export default function Dashboard() {
   // Deep-linkable tab. Stripe returns a buyer here after a storefront purchase with
   // ?tab=orders, so the first thing they see is the order they just paid for rather than a
   // dashboard they have to go looking through.
-  const tab = searchParams.get('tab') || 'bookings';
+  // Shop orders used to have their own tab; old ?tab=orders links (Stripe's return URL, the
+  // guide) now land on the one Orders list that holds both kinds.
+  const requestedTab = searchParams.get('tab') || 'bookings';
+  const tab = requestedTab === 'orders' ? 'bookings' : requestedTab;
   const setTab = (next) => setSearchParams((previous) => {
     const params = new URLSearchParams(previous);
     params.set('tab', next);
@@ -295,18 +300,36 @@ export default function Dashboard() {
    * the seller's turn as a first enquiry, and splitting them would leave the negotiating ones
    * in a bucket nobody opens.
    */
-  const viewedBookings = bookings.filter((b) => {
-    if (bookingView === 'needsReply') return b.role === 'seller' && ['INQUIRED', 'NEGOTIATING'].includes(b.status) && (b.lastOfferBy || (b.status === 'NEGOTIATING' ? b.sellerId : b.buyerId)) !== user?.id;
-    if (bookingView === 'inProgress') return b.role === 'seller' && b.status === 'BOOKED';
-    if (bookingView === 'selling') return b.role === 'seller';
-    if (bookingView === 'buying') return b.role !== 'seller';
+  /**
+   * Every order in one list: marketplace bookings and storefront orders, bought and sold,
+   * newest first. They used to sit in two tabs, so a seller fulfilling orders had to check
+   * both and could not tell at a glance which list a sale was in.
+   */
+  const shopSaleToFulfil = (o) => o.status === 'PAID' && !isComplete(o.fulfilment?.fulfilmentStatus);
+  const orderEntries = [
+    ...bookings.map((b) => ({ kind: 'booking', order: b, selling: b.role === 'seller' })),
+    ...shopSales.map((o) => ({ kind: 'shop', order: o, selling: true })),
+    ...shopOrders.map((o) => ({ kind: 'shop', order: o, selling: false })),
+  ].sort((a, b) => (Date.parse(b.order.createdAt) || 0) - (Date.parse(a.order.createdAt) || 0));
+
+  const inView = (entry, view) => {
+    const { kind, order: b, selling } = entry;
+    if (view === 'needsReply') return kind === 'booking' && selling && ['INQUIRED', 'NEGOTIATING'].includes(b.status) && (b.lastOfferBy || (b.status === 'NEGOTIATING' ? b.sellerId : b.buyerId)) !== user?.id;
+    if (view === 'inProgress') return selling && (kind === 'booking' ? b.status === 'BOOKED' : shopSaleToFulfil(b));
+    if (view === 'selling') return selling;
+    if (view === 'buying') return !selling;
     return true;
-  });
+  };
+  const viewedOrders = orderEntries.filter((e) => inView(e, bookingView));
+  const countIn = (view) => orderEntries.filter((e) => inView(e, view)).length;
 
   /** Requests from buyers a seller has not yet accepted or declined — their real to-do list. */
   const pendingRequests = bookings.filter((b) => b.role === 'seller' && ['INQUIRED', 'NEGOTIATING'].includes(b.status) && (b.lastOfferBy || (b.status === 'NEGOTIATING' ? b.sellerId : b.buyerId)) !== user?.id);
   /** Sold and paid for, but not yet delivered and marked complete. */
-  const inProgress = bookings.filter((b) => b.role === 'seller' && b.status === 'BOOKED');
+  const inProgress = [
+    ...bookings.filter((b) => b.role === 'seller' && b.status === 'BOOKED'),
+    ...shopSales.filter(shopSaleToFulfil),
+  ];
 
   /**
    * Tabs, grouped rather than presented as one flat row.
@@ -332,13 +355,8 @@ export default function Dashboard() {
       key: 'activity',
       label: isSeller ? 'Orders' : 'Your activity',
       tabs: [
-        { id: 'bookings', label: 'Bookings', icon: ListChecks, count: bookings.length },
-        // Storefront orders are a separate entity from bookings, so they get their own tab
-        // rather than being merged into one list of two different shapes. Hidden until
-        // there is one, on the same reasoning as Tickets below.
-        ...(shopOrders.length > 0 || shopSales.length > 0
-          ? [{ id: 'orders', label: 'Shop orders', icon: Box, count: openShopOrders }]
-          : []),
+        // Bookings and storefront orders together: one place to fulfil and track everything.
+        { id: 'bookings', label: 'Orders', icon: ListChecks, count: orderEntries.length },
         // Only surfaced once there's something in the wallet — an empty tab is noise.
         ...(tickets.length > 0 ? [{ id: 'tickets', label: 'Tickets', icon: TicketCheck, count: tickets.filter((t) => t.status === 'VALID').length }] : []),
       ],
@@ -635,7 +653,8 @@ export default function Dashboard() {
               {/* Bookings Tab */}
               {tab === 'bookings' && (
                 <div className="space-y-2.5">
-                  <header className="py-5"><p className="text-xs uppercase tracking-widest text-gray-400">Your order centre</p><h2 className="text-3xl font-bold mt-2">From purchase to received.</h2><p className="text-sm text-gray-400 mt-3 max-w-xl">Track your goods, check delivery and approve receipt. Sellers can update shipping here; delivery updates alone do not release payouts.</p><Link to="/dashboard?tab=orders" className="inline-flex min-h-11 items-center text-sm underline text-[#CDFF00]">Bought from a store? View store orders →</Link></header>
+                  <header className="py-5"><p className="text-xs uppercase tracking-widest text-gray-400">Your order centre</p><h2 className="text-3xl font-bold mt-2">From purchase to received.</h2><p className="text-sm text-gray-400 mt-3 max-w-xl">Marketplace and shop orders, bought and sold, in one list. Sellers update delivery here; delivery updates alone do not release payouts.</p></header>
+                  <MyAppointments />
                   {loadError && (
                     <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-red-500/10 border border-red-500/30">
                       <p className="text-xs text-red-300 font-medium">{loadError}</p>
@@ -652,13 +671,13 @@ export default function Dashboard() {
                       otherwise have no way to tell why the list is short. */}
                   <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain scrollbar-hide pb-1 -mx-1 px-1">
                     {[
-                      { id: 'all', label: 'All', n: bookings.length },
-                      ...(isSeller ? [
-                        { id: 'needsReply', label: 'Needs reply', n: pendingRequests.length },
-                        { id: 'inProgress', label: 'To fulfil', n: inProgress.length },
-                        { id: 'selling', label: 'Selling', n: bookings.filter((b) => b.role === 'seller').length },
+                      { id: 'all', label: 'All', n: orderEntries.length },
+                      ...(isSeller || shopSales.length ? [
+                        { id: 'needsReply', label: 'Needs reply', n: countIn('needsReply') },
+                        { id: 'inProgress', label: 'To fulfil', n: countIn('inProgress') },
+                        { id: 'selling', label: 'Selling', n: countIn('selling') },
                       ] : []),
-                      { id: 'buying', label: 'Buying', n: bookings.filter((b) => b.role !== 'seller').length },
+                      { id: 'buying', label: 'Buying', n: countIn('buying') },
                     ].map((f) => (
                       <button
                         key={f.id}
@@ -675,7 +694,7 @@ export default function Dashboard() {
                     ))}
                   </div>
 
-                  {viewedBookings.length === 0 ? (
+                  {viewedOrders.length === 0 ? (
                     <EmptyState
                       icon={Archive}
                       title={bookingView === 'all' ? 'No Active Orders' : 'Nothing here'}
@@ -684,14 +703,32 @@ export default function Dashboard() {
                         : 'Nothing in this view right now — try All to see everything.'}
                     />
                   ) : (
-                    viewedBookings.map((booking) => {
+                    viewedOrders.map((entry) => {
+                      if (entry.kind === 'shop') {
+                        const order = entry.order;
+                        const claim = claims.find(c => c.orderType === 'SHOP_ORDER' && c.orderId === order.id);
+                        return entry.selling ? (
+                          <ShopOrderCard
+                            key={`shop-${order.id}`}
+                            order={order}
+                            claim={claim}
+                            // Only a paid order can be sent, so the control appears with the money.
+                            onTrack={order.status === 'PAID' || order.status === 'FULFILLED'
+                              ? () => setTracking({ order, kind: 'shop', title: order.productName })
+                              : null}
+                          />
+                        ) : (
+                          <ShopOrderCard key={`shop-${order.id}`} order={order} forBuyer receiptDisabled={claimsError || receivingOrderId === order.id} claim={claim} onReport={() => setClaiming({ orderType: 'SHOP_ORDER', orderId: order.id, title: order.productName })} onReceive={async () => { if (receivingOrderId) return; if (!confirm('Only confirm after checking your goods. This approves release of the seller payment, subject to open claims and payout checks.')) return; setReceivingOrderId(order.id); try { await shopsApi.confirmReceipt(order.id); await loadData(); } catch (e) { dispatchToast(e.response?.data?.error || e.response?.data?.message || 'Could not confirm receipt', 'error'); } finally { setReceivingOrderId(null); } }} />
+                        );
+                      }
+                      const booking = entry.order;
                       const status = BOOKING_STATUS_MAP[booking.status] || { label: booking.status, color: 'bg-gray-800 text-gray-400' };
                       const isBuyer = user?.id === booking.buyerId;
                       const claim = claims.find(c => c.orderType === 'BOOKING' && c.orderId === booking.id);
                       const canRespond = ['INQUIRED', 'NEGOTIATING'].includes(booking.status) && (booking.lastOfferBy || (booking.status === 'NEGOTIATING' ? booking.sellerId : booking.buyerId)) !== user?.id;
 
                       return (
-                        <article key={booking.id} aria-label={booking.listingTitle || 'Order'} className="rounded-3xl p-5 sm:p-6 border border-white/15 bg-[var(--surface-card)] shadow-sm">
+                        <article key={`booking-${booking.id}`} aria-label={booking.listingTitle || 'Order'} className="rounded-3xl p-5 sm:p-6 border border-white/15 bg-[var(--surface-card)] shadow-sm">
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1.5">
@@ -710,7 +747,7 @@ export default function Dashboard() {
                             <div className="flex flex-wrap items-center gap-3 mt-1 text-[9px] font-black tracking-[0.1em] text-gray-500">
                               <span className="flex items-center gap-1">
                                 <span className="text-gray-700">{isBuyer ? 'Seller:' : 'Buyer:'}</span>
-                                <span className="text-gray-400">{isBuyer ? booking.sellerName : booking.buyerName}</span>
+                                <span className="text-gray-400">{isBuyer ? booking.sellerName : booking.customerName || booking.buyerName}</span>
 </span>
                               {booking.agreedPrice && <span className="text-[#CDFF00]">Fee: {formatPrice(booking.agreedPrice, booking.currency)}</span>}
                               {!booking.agreedPrice && booking.status === 'NEGOTIATING' && booking.counterPrice && (
@@ -859,6 +896,7 @@ export default function Dashboard() {
                         {/* Who to contact and what they told you. Shown to the seller, who
                             is the one who has to act on it — and to the buyer, because a typo
                             in a delivery address is only findable if it is shown back. */}
+                        {!isBuyer && ['BOOKED', 'COMPLETED'].includes(booking.status) && <DeliverTo order={booking} />}
                         <OrderJourney order={booking} forBuyer={isBuyer} claim={claim} />
                         {claim && <ClaimActions claim={claim} />}
                         <BuyerDetails booking={booking} />
@@ -897,53 +935,6 @@ export default function Dashboard() {
                         </article>
                       );
                     })
-                  )}
-                </div>
-              )}
-
-              {/* Shop Orders Tab — the two halves of the same list: what the user bought
-                  from other people's storefronts, and what has been bought from theirs. Kept
-                  in one tab because a seller who also shops should not have to remember
-                  which of two places their own parcel is tracked in. */}
-              {tab === 'orders' && (
-                <div className="space-y-6">
-                  {shopOrders.length > 0 && (
-                    <div>
-                      <h3 className="text-[9px] font-black tracking-[0.24em] text-gray-500 mb-2.5">
-                        Your purchases
-                      </h3>
-                      <div className="space-y-2.5">
-                        {shopOrders.map((order) => (
-                          <ShopOrderCard key={order.id} order={order} forBuyer receiptDisabled={claimsError || receivingOrderId === order.id} claim={claims.find(c => c.orderType === 'SHOP_ORDER' && c.orderId === order.id)} onReport={() => setClaiming({ orderType: 'SHOP_ORDER', orderId: order.id, title: order.productName })} onReceive={async () => { if (receivingOrderId) return; if (!confirm('Only confirm after checking your goods. This approves release of the seller payment, subject to open claims and payout checks.')) return; setReceivingOrderId(order.id); try { await shopsApi.confirmReceipt(order.id); await loadData(); } catch (e) { dispatchToast(e.response?.data?.error || e.response?.data?.message || 'Could not confirm receipt', 'error'); } finally { setReceivingOrderId(null); } }} />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {shopSales.length > 0 && (
-                    <div>
-                      <h3 className="text-[9px] font-black tracking-[0.24em] text-gray-500 mb-2.5">
-                        Orders to fulfil
-                      </h3>
-                      <div className="space-y-2.5">
-                        {shopSales.map((order) => (
-                          <ShopOrderCard
-                            key={order.id}
-                            order={order}
-                            claim={claims.find(c => c.orderType === 'SHOP_ORDER' && c.orderId === order.id)}
-                            // Only a paid order can be sent, so the control appears with the
-                            // money rather than with the order.
-                            onTrack={order.status === 'PAID' || order.status === 'FULFILLED'
-                              ? () => setTracking({ order, kind: 'shop', title: order.productName })
-                              : null}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {shopOrders.length === 0 && shopSales.length === 0 && (
-                    <EmptyState icon={Box} title="No Shop Orders" desc="Storefront purchases and the orders placed with your shop will appear here." />
                   )}
                 </div>
               )}
@@ -1479,6 +1470,7 @@ function ShopOrderCard({ order, onTrack, forBuyer = false, claim, onReport, onRe
           <div className="flex flex-wrap items-center gap-3 mt-1 text-[9px] font-black tracking-[0.1em] text-gray-500">
             <span>Qty {order.quantity}</span>
             <span className="text-[#CDFF00]">{formatPrice(goods + shipping, order.currency)}</span>
+            {!forBuyer && order.customerName && <span className="text-gray-400 normal-case">Buyer: {order.customerName}</span>}
             {/* Postage is named separately rather than folded into the total: it is what the
                 seller charged to send it, and the buyer is entitled to see it as its own number. */}
             {shipping > 0 && (
@@ -1499,6 +1491,7 @@ function ShopOrderCard({ order, onTrack, forBuyer = false, claim, onReport, onRe
         )}
       </div>
 
+      {!forBuyer && ['PAID', 'FULFILLED'].includes(order.status) && <DeliverTo order={order} />}
       <OrderJourney order={order} forBuyer={forBuyer} claim={claim} />
       {claim && <ClaimActions claim={claim} />}
       <OrderTracker fulfilment={order.fulfilment} forBuyer={forBuyer} />

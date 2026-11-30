@@ -31,6 +31,7 @@ public class ShopDto {
     private String bannerUrl;
     private String accentColor;
     private String city;
+    private String address;
     private boolean published;
 
     // ── Platform-derived (read-only to the owner) ──
@@ -70,6 +71,7 @@ public class ShopDto {
                 .bannerUrl(shop.getBannerUrl())
                 .accentColor(shop.getAccentColor())
                 .city(shop.getCity())
+                .address(shop.getAddress())
                 .published(shop.isPublished())
                 .highlights(shop.getHighlights())
                 .ownerId(shop.getOwnerId())

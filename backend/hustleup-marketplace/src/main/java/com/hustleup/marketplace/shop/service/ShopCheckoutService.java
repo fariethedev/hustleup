@@ -135,6 +135,7 @@ public class ShopCheckoutService {
                     .customerName(name)
                     .customerEmail(str(details.get("email")) != null ? str(details.get("email")) : buyer.getEmail())
                     .customerPhone(str(details.get("phone")))
+                    .deliveryAddress(str(details.get("address")))
                     .notes(notes)
                     .fulfilment(delivery)
                     .build()));

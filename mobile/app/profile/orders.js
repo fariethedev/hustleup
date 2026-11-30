@@ -13,6 +13,7 @@ import { deliverySteps, orderLabel, orderState } from '../../src/utils/orderStat
 import { stripeUrl } from '../../src/utils/secureLinks';
 import { mediaUrl } from '../../src/utils/media';
 import { ClaimActions } from '../../src/components/trust/TrustWidgets';
+import { DeliverTo, UpcomingAppointments } from '../../src/components/orders/OrderPeople';
 
 const reasons = [['NOT_RECEIVED', 'Not received'], ['DAMAGED', 'Arrived damaged'], ['NOT_AS_DESCRIBED', 'Not as described'], ['OTHER', 'Something else']];
 /**
@@ -117,6 +118,7 @@ export default function OrdersScreen() {
   const [formError, setFormError] = useState('');
   const [delivery, setDelivery] = useState({ status: '', carrier: '', trackingNumber: '', trackingUrl: '', note: '' });
   const [feePercent, setFeePercent] = useState(null);
+  const [appointments, setAppointments] = useState([]);
   const listRef = useRef(null);
   // Stripe session of a payment started here. Confirmed with the server when the browser
   // closes and again whenever the app returns to the foreground, so a paid booking shows as
@@ -128,6 +130,8 @@ export default function OrdersScreen() {
   const [highlightId, setHighlightId] = useState(null);
 
   const load = useCallback(async () => {
+    // Fetched on its own so an appointments hiccup never marks the orders as failed.
+    shopsApi.myAppointments().then(r => setAppointments(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     const results = await Promise.allSettled([bookingsApi.getAll(), shopsApi.orders(), shopsApi.sales(), claimsApi.mine()]);
     const read = index => results[index].status === 'fulfilled' ? results[index].value.data || [] : [];
     setOrders([
@@ -235,6 +239,7 @@ export default function OrdersScreen() {
       {[['credit-card', 'Payment', state.paid ? 'Payment received' : orderLabel(order.paymentStatus || order.status)],
         ['truck', 'Delivery', orderLabel(order.fulfilment?.fulfilmentStatus)],
         ['shield', 'Seller payout', state.payout]].map(([icon, label, value]) => <View key={label} style={s.row}><Feather name={icon} size={20} color={colors.accent} /><View style={{ flex: 1 }}><Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text><Text style={{ color: colors.text, textTransform: 'capitalize', marginTop: 3 }}>{value}</Text></View></View>)}
+      {!state.buyer && ['BOOKED', 'COMPLETED', 'PAID', 'FULFILLED'].includes(order.status) && <DeliverTo order={order} colors={colors} />}
       {state.active && <OrderTimeline order={order} colors={colors} buyer={state.buyer} />}
       {!!order.fulfilment?.trackingNumber && <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Text selectable style={{ color: colors.muted, flex: 1 }}>{order.fulfilment.carrier || 'Tracking'} · {order.fulfilment.trackingNumber}</Text>
@@ -265,7 +270,7 @@ export default function OrdersScreen() {
     <View style={s.header}><BackButton fallback="/profile" /><Text style={[s.heading, { color: colors.text }]}>Your orders</Text></View>
     <View style={s.tabs}>{['buying', 'selling', 'all'].map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)} style={[s.button, { backgroundColor: tab === value ? '#CDFF00' : colors.card, borderColor: colors.line }]}><Text style={{ color: tab === value ? '#161A00' : colors.text, textTransform: 'capitalize', fontWeight: '700' }}>{value}</Text></Pressable>)}</View>
     {!!error && <Text accessibilityRole="alert" style={[s.error, { color: light ? '#9F2424' : '#FCA5A5' }]}>{error}</Text>}
-    {loading ? <ActivityIndicator color={colors.accent} style={{ margin: 40 }} /> : <FlatList ref={listRef} onScrollToIndexFailed={({ index, averageItemLength }) => { listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true }); setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.1 }), 300); }} data={filtered} keyExtractor={order => order.kind + order.id} renderItem={renderOrder} contentContainerStyle={s.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.accent} />} ListEmptyComponent={<View style={s.card}><Text style={{ color: colors.text, fontSize: 18 }}>{error ? 'Orders unavailable' : 'No orders here yet'}</Text><Button title={error ? 'Retry' : 'Explore listings'} onPress={() => error ? load() : router.push('/(tabs)/explore')} /></View>} />}
+    {loading ? <ActivityIndicator color={colors.accent} style={{ margin: 40 }} /> : <FlatList ref={listRef} onScrollToIndexFailed={({ index, averageItemLength }) => { listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: true }); setTimeout(() => listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.1 }), 300); }} data={filtered} keyExtractor={order => order.kind + order.id} renderItem={renderOrder} ListHeaderComponent={tab === 'selling' ? null : <UpcomingAppointments items={appointments} colors={colors} onOpenShop={a => router.push({ pathname: '/shop/[userId]', params: { userId: 'shop', shopId: String(a.shopId) } })} onCancel={async a => { try { await shopsApi.cancelAppointment(a.id); setAppointments(prev => prev.map(x => x.id === a.id ? { ...x, status: 'CANCELLED' } : x)); } catch (e) { Alert.alert('Could not cancel', errorMessage(e)); } }} />} contentContainerStyle={s.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={colors.accent} />} ListEmptyComponent={<View style={s.card}><Text style={{ color: colors.text, fontSize: 18 }}>{error ? 'Orders unavailable' : 'No orders here yet'}</Text><Button title={error ? 'Retry' : 'Explore listings'} onPress={() => error ? load() : router.push('/(tabs)/explore')} /></View>} />}
     <Modal visible={!!dialog} animationType="slide" onRequestClose={close} presentationStyle="pageSheet">
       <SafeAreaView style={[s.screen, { backgroundColor: colors.bg }]}><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.list}>
         <Button title="Close" icon="x" onPress={close} />
@@ -276,6 +281,7 @@ export default function OrdersScreen() {
           {reasons.map(([value, label]) => <Button key={value} title={label} primary={reason === value} onPress={() => setReason(value)} />)}
           <TextInput accessibilityLabel="Describe the problem" placeholder="Describe the problem (at least 10 characters)" placeholderTextColor={colors.muted} multiline maxLength={1000} value={detail} onChangeText={setDetail} editable={!busy} style={[s.input, { color: colors.text, borderColor: colors.line, minHeight: 130 }]} />
         </> : dialog?.mode === 'counter' ? <><Text style={{ color: colors.muted }}>Offers alternate until one of you accepts. Payment happens only after agreement.</Text><TextInput accessibilityLabel="Counter offer amount" keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor={colors.muted} value={amount} onChangeText={setAmount} editable={!busy} style={[s.input, { color: colors.text, borderColor: colors.line }]} /></> : dialog && <>
+          <DeliverTo order={dialog.order} colors={colors} />
           {(deliverySteps[dialog.order.fulfilment?.shippingMethod] || deliverySteps.NONE).map(step => { const steps = deliverySteps[dialog.order.fulfilment?.shippingMethod] || deliverySteps.NONE; const previous = steps.indexOf(dialog.order.fulfilment?.fulfilmentStatus); return <Button key={step} title={orderLabel(step)} icon={stepIcons[step]} primary={delivery.status === step} disabled={steps.indexOf(step) < previous} onPress={() => setDelivery({ ...delivery, status: step })} />; })}
           {['COURIER', 'POST', 'PARCEL_LOCKER'].includes(dialog.order.fulfilment?.shippingMethod) && ['carrier', 'trackingNumber', 'trackingUrl'].map(field => <TextInput key={field} autoCapitalize={field === 'trackingUrl' ? 'none' : 'sentences'} keyboardType={field === 'trackingUrl' ? 'url' : 'default'} accessibilityLabel={field === 'carrier' ? 'Carrier' : field === 'trackingUrl' ? 'Tracking link' : 'Tracking number'} placeholder={field === 'carrier' ? 'Carrier (e.g. InPost, DPD)' : field === 'trackingUrl' ? 'Tracking link (https://…)' : 'Tracking number'} placeholderTextColor={colors.muted} value={delivery[field]} onChangeText={value => setDelivery({ ...delivery, [field]: value })} editable={!busy} style={[s.input, { color: colors.text, borderColor: colors.line }]} />)}
           <TextInput accessibilityLabel="Delivery note" placeholder="Optional note for the buyer" placeholderTextColor={colors.muted} value={delivery.note} onChangeText={note => setDelivery({ ...delivery, note })} editable={!busy} maxLength={1000} style={[s.input, { color: colors.text, borderColor: colors.line }]} />

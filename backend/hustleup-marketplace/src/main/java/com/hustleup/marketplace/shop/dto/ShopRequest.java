@@ -21,6 +21,7 @@ public class ShopRequest {
     private String bannerUrl;
     private String accentColor;
     private String city;
+    private String address;
     private Boolean published;
     private java.util.List<ShopHighlight> highlights;
 }

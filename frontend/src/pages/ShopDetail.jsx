@@ -266,6 +266,12 @@ export default function ShopDetail() {
               <span className="flex items-center gap-1.5 sm:gap-2">
                 <Navigation className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#CDFF00] shrink-0" /> {displayCity(shop.city)}
               </span>
+              {shop.address && (
+                <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([shop.address, shop.city].filter(Boolean).join(', '))}`}
+                  target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 min-w-0 hover:underline">
+                  <span className="truncate">{shop.address}</span>
+                </a>
+              )}
               {shop.ownerName && (
                 <Link to={`/profile/${shop.ownerId}`} className="flex items-center gap-2 min-w-0 rounded-full bg-white/5 px-2 py-1 hover:bg-white/10 transition-colors">
                   <SmartImage src={uploadUrl(shop.ownerAvatarUrl)} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />

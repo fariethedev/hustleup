@@ -367,6 +367,11 @@ public class ShopServiceController {
                 appointment.getCustomerName() + " booked " + service.getName() + " for "
                         + slot.getStartTime().toLocalDate() + " at "
                         + slot.getStartTime().toLocalTime());
+        // The customer is told too, with where to go: the booking is confirmed the moment
+        // it is made, and the dashboard and this notification are where they look it up.
+        notifyCustomer(buyer.getId(), "Appointment confirmed",
+                service.getName() + " at " + shop.getName() + ", " + whenText(slot.getStartTime())
+                        + "." + whereText(shop), appointment.getId());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ShopAppointmentDto.from(appointment, slot.getStartTime(), slot.getEndTime(), shop.getName()));
@@ -384,14 +389,17 @@ public class ShopServiceController {
     public ResponseEntity<List<ShopAppointmentDto>> mine() {
         User me = requireUser();
         List<ShopAppointment> appointments = appointmentRepository.findByBuyerIdOrderByCreatedAtDesc(me.getId());
-        Map<UUID, String> shopNames = shopRepository.findAllById(
+        Map<UUID, Shop> shopsById = shopRepository.findAllById(
                 appointments.stream().map(ShopAppointment::getShopId).distinct().toList()
-        ).stream().collect(Collectors.toMap(Shop::getId, Shop::getName));
+        ).stream().collect(Collectors.toMap(Shop::getId, s -> s));
         return ResponseEntity.ok(appointments.stream().map(a -> {
             LocalDateTime start = null, end = null;
             var slot = slotRepository.findById(a.getSlotId()).orElse(null);
             if (slot != null) { start = slot.getStartTime(); end = slot.getEndTime(); }
-            return ShopAppointmentDto.from(a, start, end, shopNames.get(a.getShopId()));
+            Shop s = shopsById.get(a.getShopId());
+            ShopAppointmentDto dto = ShopAppointmentDto.from(a, start, end, s == null ? null : s.getName());
+            if (s != null) { dto.setShopAddress(s.getAddress()); dto.setShopCity(s.getCity()); dto.setShopSlug(s.getSlug()); }
+            return dto;
         }).collect(Collectors.toList()));
     }
 
@@ -405,9 +413,15 @@ public class ShopServiceController {
             @PathVariable String idOrSlug, @PathVariable UUID appointmentId, @RequestBody Map<String, String> body) {
         Shop shop = requireOwned(idOrSlug);
         ShopAppointment appointment = requireAppointmentOf(shop.getId(), appointmentId);
+        ShopAppointment.Status before = appointment.getStatus();
         applyStatus(appointment, body.get("status"));
         appointment = appointmentRepository.save(appointment);
         var slot = slotRepository.findById(appointment.getSlotId()).orElse(null);
+        if (before != ShopAppointment.Status.CANCELLED && appointment.getStatus() == ShopAppointment.Status.CANCELLED) {
+            notifyCustomer(appointment.getBuyerId(), "Appointment cancelled",
+                    shop.getName() + " cancelled your " + appointment.getServiceName()
+                            + (slot != null ? " on " + whenText(slot.getStartTime()) : "") + ".", appointment.getId());
+        }
         return ResponseEntity.ok(ShopAppointmentDto.from(
                 appointment, slot != null ? slot.getStartTime() : null, slot != null ? slot.getEndTime() : null, shop.getName()));
     }
@@ -467,6 +481,31 @@ public class ShopServiceController {
     }
 
     /** A notification that fails to save must never roll back a booking that succeeded. */
+    /** Customer-facing type, so the app opens the customer's own bookings rather than the owner's calendar. */
+    static final String CUSTOMER_NOTIFICATION_TYPE = "MY_APPOINTMENT";
+
+    private void notifyCustomer(UUID userId, String title, String message, UUID appointmentId) {
+        if (userId == null) return;
+        try {
+            notificationRepository.save(Notification.builder()
+                    .userId(userId).title(title).message(message)
+                    .notificationType(CUSTOMER_NOTIFICATION_TYPE).referenceId(appointmentId)
+                    .build());
+        } catch (Exception e) {
+            log.warn("Could not notify customer {} about an appointment: {}", userId, e.getMessage());
+        }
+    }
+
+    private static String whenText(LocalDateTime t) {
+        return t.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM 'at' HH:mm", java.util.Locale.ENGLISH));
+    }
+
+    private static String whereText(Shop shop) {
+        if (shop.getAddress() != null && !shop.getAddress().isBlank()) return " Address: " + shop.getAddress().trim() + ".";
+        if (shop.getCity() != null && !shop.getCity().isBlank()) return " In " + shop.getCity().trim() + ". Message the shop for the exact address.";
+        return " Message the shop for the address.";
+    }
+
     private void notify(UUID userId, String title, String message) {
         try {
             notificationRepository.save(Notification.builder()
