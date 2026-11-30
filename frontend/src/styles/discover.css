@@ -9,9 +9,22 @@
 [data-theme="light"] .discover-eyebrow,
 [data-theme="light"] .discover-text-link { color: #526b00; }
 
-.discover-search { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 50px; background: var(--surface-card); border: 1px solid var(--line-subtle); border-radius: 14px; color: var(--ink-muted); }
-.discover-search:focus-within { border-color: var(--accent-ink); }
-.discover-search input { width: 100%; min-width: 0; min-height: 48px; background: transparent; outline: none; color: var(--ink-primary); font-size: 16px; }
+/* Search: one tall rounded field. Lime ring when focused or holding a query, so an active
+   search is as visible as an active filter pill. */
+.discover-search { display: flex; align-items: center; gap: 12px; padding: 0 10px 0 20px; min-height: 58px; margin-bottom: 4px;
+  background: var(--surface-card); border: 1px solid var(--line-strong); border-radius: 29px; color: var(--ink-muted);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%); transition: border-color .15s, box-shadow .15s; cursor: text; }
+.discover-search:hover { border-color: var(--ink-muted); }
+.discover-search:focus-within, .discover-search.has-value { border-color: #cdff00; box-shadow: 0 0 0 4px rgb(205 255 0 / 16%); }
+.discover-search-icon { flex-shrink: 0; transition: color .15s; }
+.discover-search:focus-within .discover-search-icon, .discover-search.has-value .discover-search-icon { color: var(--ink-primary); }
+.discover-search input { flex: 1; width: 100%; min-width: 0; min-height: 56px; padding: 0 !important; margin: 0; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; outline: none; color: var(--ink-primary); font-size: 16px; font-weight: 500; }
+.discover-search input::placeholder { color: var(--ink-muted); font-weight: 400; }
+.discover-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.discover-search-clear { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-primary); background: var(--line-subtle); transition: background-color .15s; }
+.discover-search-clear:hover { background: var(--line-strong); }
+.discover-search-kbd { display: grid; place-items: center; flex-shrink: 0; min-width: 28px; height: 28px; margin-right: 8px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 8px; font: 600 12px/1 ui-monospace, monospace; color: var(--ink-muted); }
+[data-theme="light"] .discover-search:focus-within, [data-theme="light"] .discover-search.has-value { border-color: #526b00; box-shadow: 0 0 0 4px rgb(82 107 0 / 14%); }
 .discover-icon-button { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
 .discover-tabs { display: flex; border-bottom: 1px solid var(--line-subtle); margin-top: 12px; }
 .discover-tab { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1; padding: 16px 8px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: var(--ink-muted); }
@@ -82,6 +95,9 @@
   .discover-heading h1 { font-size: 22px; }
   .discover-heading p { display: none; }
   .discover-toolbar { margin: 0 -16px; padding: 8px 16px 0; }
+  .discover-search { min-height: 52px; padding-left: 16px; }
+  .discover-search input { min-height: 50px; }
+  .discover-search-kbd { display: none; }
   .discover-tab { font-size: 12px; padding: 15px 2px; gap: 5px; }
   .discover-tab svg { width: 15px; }
   .discover-grid, .discover-grid-shops, .discover-grid-creators { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

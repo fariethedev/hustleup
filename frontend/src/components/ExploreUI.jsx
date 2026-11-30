@@ -1,10 +1,49 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, MapPin, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, MapPin, Search, SlidersHorizontal, X } from 'lucide-react';
 import ExploreNav from './ExploreNav';
 import '../styles/discover.css';
 
-export function ExploreShell({ title, description, filters, children }) {
+/**
+ * The Explore search bar: one tall field with the icon, a clear button once there is text,
+ * and a "/" shortcut on keyboards. Typing filters the page as you go (the data hook debounces
+ * the network side), Escape clears.
+ */
+export function ExploreSearch({ value = '', onChange, label = 'Search' }) {
+  const inputRef = useRef(null);
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = e.target?.tagName;
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) && !e.target?.isContentEditable) {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <form role="search" className={`discover-search${value ? ' has-value' : ''}`} onSubmit={(e) => { e.preventDefault(); inputRef.current?.blur(); }}>
+      <Search className="discover-search-icon" size={20} aria-hidden="true" />
+      <input
+        ref={inputRef}
+        type="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Escape' && value) { e.preventDefault(); onChange(''); } }}
+      />
+      {value
+        ? <button type="button" className="discover-search-clear" aria-label="Clear search" onClick={() => { onChange(''); inputRef.current?.focus(); }}><X size={16} aria-hidden="true" /></button>
+        : <kbd className="discover-search-kbd" aria-hidden="true">/</kbd>}
+    </form>
+  );
+}
+
+export function ExploreShell({ title, description, filters, children, query, onQueryChange, searchLabel }) {
   return (
     <div className="discover-page">
       <div className="discover-container">
@@ -12,6 +51,7 @@ export function ExploreShell({ title, description, filters, children }) {
           <div><h1>{title}</h1><p>{description}</p></div>
           <Link to="/create" className="discover-button discover-sell">Add a listing</Link>
         </header>
+        {onQueryChange && <ExploreSearch value={query} onChange={onQueryChange} label={searchLabel} />}
         <div className="discover-toolbar">
           <ExploreNav />
         </div>
