@@ -121,6 +121,8 @@ export default {
           "Access-Control-Allow-Methods": CORS_METHODS,
           "Access-Control-Allow-Headers": CORS_HEADERS,
           "Access-Control-Max-Age": "3600",
+          // The website's sign-in cookie (hs_refresh) rides on credentialed requests.
+          "Access-Control-Allow-Credentials": "true",
           Vary: "Origin",
         },
       });
@@ -165,6 +167,7 @@ export default {
     if (origin) {
       out.headers.set("Access-Control-Allow-Origin", origin);
       out.headers.set("Access-Control-Expose-Headers", "Authorization");
+      out.headers.set("Access-Control-Allow-Credentials", "true");
       out.headers.append("Vary", "Origin");
     }
     return out;

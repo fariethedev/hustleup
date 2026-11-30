@@ -91,6 +91,8 @@ public class AuthController {
      * two of them end up disagreeing later.
      */
     private static final long REFRESH_TOKEN_TTL_MS = 7L * 24 * 60 * 60 * 1000;
+    /** The same lifetime, for the sign-in cookie (see AuthCookies). */
+    public static final java.time.Duration REFRESH_TOKEN_TTL = java.time.Duration.ofMillis(REFRESH_TOKEN_TTL_MS);
 
     // -------------------------------------------------------------------------
     // Dependencies (injected by Spring at startup)
@@ -129,6 +131,14 @@ public class AuthController {
     // RefreshTokenRepository persists refresh tokens in the database so they
     // can be validated, rotated, or revoked (e.g., on logout or password change).
     private final RefreshTokenRepository refreshTokenRepository;
+
+    /** Optional so hand-built controllers in tests still work; Spring always supplies it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.hustleup.auth.config.AuthCookies authCookies;
+
+    private String clearedCookie() {
+        return (authCookies != null ? authCookies : new com.hustleup.auth.config.AuthCookies(true)).cleared();
+    }
 
     // AuthTokenRepository persists single-use email-verification / password-reset tokens.
     private final AuthTokenRepository authTokenRepository;
@@ -453,11 +463,24 @@ public class AuthController {
      *         {@code 400 Bad Request} if the token is unknown or expired
      */
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@Valid @RequestBody AuthDtos.RefreshRequest request) {
+    public ResponseEntity<?> refresh(
+            @RequestBody(required = false) AuthDtos.RefreshRequest request,
+            @CookieValue(name = com.hustleup.auth.config.AuthCookies.REFRESH_COOKIE, required = false) String cookieToken) {
+        // The app sends the token in the body; the website's lives in an HttpOnly cookie
+        // the page cannot read. Either is accepted, the body first.
+        String presented = request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank()
+                ? request.getRefreshToken() : cookieToken;
+        if (presented == null || presented.isBlank()) {
+            return ResponseEntity.status(401).body(Map.of("error", "Not signed in"));
+        }
         // Look up the token record in the DB. If it doesn't exist it was never issued
         // or was already deleted (e.g., via logout), so we reject the request.
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(request.getRefreshToken())
-                .orElseThrow(() -> new RuntimeException("Invalid refresh token"));
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(presented).orElse(null);
+        if (refreshToken == null) {
+            return ResponseEntity.status(401)
+                    .header(org.springframework.http.HttpHeaders.SET_COOKIE, clearedCookie())
+                    .body(Map.of("error", "Your session has ended. Please sign in again."));
+        }
 
         // Check expiry. Instant.now() is compared to the stored expiryDate.
         // If expired, we proactively delete the record to keep the table clean,
@@ -523,6 +546,22 @@ public class AuthController {
      * @return {@code 200 OK} with {@link UserDto},
      *         {@code 401 Unauthorized} if not authenticated
      */
+    /**
+     * Signs out: revokes the refresh token (from the body or the sign-in cookie) and expires
+     * the cookie, so the browser stops being signed in. Safe to call when already signed out.
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(
+            @RequestBody(required = false) AuthDtos.RefreshRequest request,
+            @CookieValue(name = com.hustleup.auth.config.AuthCookies.REFRESH_COOKIE, required = false) String cookieToken) {
+        for (String token : new String[] { request == null ? null : request.getRefreshToken(), cookieToken }) {
+            if (token != null && !token.isBlank()) refreshTokenRepository.findByToken(token).ifPresent(refreshTokenRepository::delete);
+        }
+        return ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.SET_COOKIE, clearedCookie())
+                .body(Map.of("success", true));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<?> currentUser() {
         // SecurityContextHolder is a thread-local store that holds the security context
