@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useDispatch, useSelector } from 'react-redux';
-import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer } from 'lucide-react';
-import { selectCartItems, removeFromCart, isStorefrontItem } from '../store/cartSlice';
+import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer, Minus, Plus, Trash2, X } from 'lucide-react';
+import { selectCartItems, removeFromCart, updateQuantity, isStorefrontItem } from '../store/cartSlice';
 import { bookingsApi, stripeHostedUrl } from '../api/client';
 import { formatPrice } from '../utils/constants';
 import { buyerFee } from '../utils/buyerFee';
@@ -365,7 +365,7 @@ export default function Checkout() {
 </span>
               </div>
 
-              <div className="space-y-2 mb-4 max-h-[220px] overflow-y-auto scrollbar-hide pr-0.5">
+              <div className="space-y-2 mb-4 max-h-[360px] overflow-y-auto scrollbar-hide pr-0.5">
                 <AnimatePresence>
                   {bookableItems.map((item) => (
                     <Motion.div
@@ -386,12 +386,38 @@ export default function Checkout() {
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-white font-bold text-xs truncate">{item.title}</p>
-                        <p className="text-gray-500 text-[10px] mt-0.5">Qty {item.quantity}</p>
+                        <p className="text-white font-bold text-sm truncate">{item.title}</p>
+                        {/* Quantity can change until the buyer heads to payment; an agreed offer keeps its own. */}
+                        {item.bookingId ? (
+                          <p className="text-gray-400 text-xs mt-0.5">Qty {item.quantity}</p>
+                        ) : (
+                          <div className="mt-1.5 inline-flex items-center rounded-full border border-white/15" role="group" aria-label={`Quantity of ${item.title}`}>
+                            <button type="button" disabled={loading}
+                              onClick={() => (item.quantity > 1 ? dispatch(updateQuantity({ listingId: item.listingId, quantity: item.quantity - 1 })) : dispatch(removeFromCart(item.listingId)))}
+                              aria-label={item.quantity > 1 ? 'Decrease quantity' : `Remove ${item.title}`}
+                              className="grid place-items-center w-9 h-9 rounded-full hover:bg-white/10 disabled:opacity-40">
+                              {item.quantity > 1 ? <Minus className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5 text-red-400" />}
+                            </button>
+                            <span className="min-w-6 text-center text-sm font-bold tabular-nums">{item.quantity}</span>
+                            <button type="button" disabled={loading || item.quantity >= 99}
+                              onClick={() => dispatch(updateQuantity({ listingId: item.listingId, quantity: item.quantity + 1 }))}
+                              aria-label="Increase quantity"
+                              className="grid place-items-center w-9 h-9 rounded-full hover:bg-white/10 disabled:opacity-40">
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      <p className="text-white font-black text-xs shrink-0">
-                        {formatPrice(item.price * item.quantity, item.currency)}
-                      </p>
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <p className="text-white font-black text-sm">
+                          {formatPrice(item.price * item.quantity, item.currency)}
+                        </p>
+                        <button type="button" disabled={loading} onClick={() => dispatch(removeFromCart(item.listingId))}
+                          aria-label={`Remove ${item.title} from checkout`}
+                          className="inline-flex items-center gap-1 min-h-8 px-1 text-xs font-semibold text-gray-400 hover:text-red-400 disabled:opacity-40">
+                          <X className="w-3.5 h-3.5" /> Remove
+                        </button>
+                      </div>
                     </Motion.div>
                   ))}
                 </AnimatePresence>

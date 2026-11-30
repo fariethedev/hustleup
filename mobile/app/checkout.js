@@ -50,7 +50,7 @@ export default function CheckoutScreen() {
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const user = useSelector(state => state.auth.user);
-  const { items, ready, sessions, saveSession, finishSession, dropSession } = useCart();
+  const { items, ready, sessions, saveSession, finishSession, dropSession, quantity: setQty } = useCart();
   const [customer, setCustomer] = useState({ name: user?.fullName || '', email: user?.email || '', phone: '', address: '' });
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);
@@ -214,17 +214,45 @@ export default function CheckoutScreen() {
             <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 200 + insets.bottom }} keyboardShouldPersistTaps="handled">
               {/* Order summary */}
               <Card c={c} title={`Order summary · ${rows.length} item${rows.length === 1 ? '' : 's'}`} action="Edit" onAction={inFlight ? null : () => router.push('/cart')}>
-                {rows.map(r => (
-                  <View key={cartKey(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    {r.mediaUrls?.[0] || r.imageUrl ? <Image source={{ uri: mediaUrl(r.mediaUrls?.[0] || r.imageUrl) }} style={{ width: 44, height: 44, borderRadius: 10 }} />
-                      : <View style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: c.soft }} />}
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: c.text, fontWeight: '600', fontSize: 13 }} numberOfLines={1}>{r.title || r.name}</Text>
-                      <Text style={{ color: c.muted, fontSize: 11 }} numberOfLines={1}>{r.kind === 'product' ? r.shopName || 'Shop' : r.sellerName || 'Marketplace'} · Qty {r.quantity}</Text>
+                {rows.map(r => {
+                  // Editable until a payment has been started; an agreed offer keeps its quantity.
+                  const editable = !inFlight;
+                  const fixedQty = !!r.bookingId;
+                  const remove = () => { try { Haptics.selectionAsync(); } catch { /* optional */ } setQty(r, 0); };
+                  return (
+                    <View key={cartKey(r)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      {r.mediaUrls?.[0] || r.imageUrl ? <Image source={{ uri: mediaUrl(r.mediaUrls?.[0] || r.imageUrl) }} style={{ width: 56, height: 56, borderRadius: 12 }} />
+                        : <View style={{ width: 56, height: 56, borderRadius: 12, backgroundColor: c.soft }} />}
+                      <View style={{ flex: 1, gap: 6 }}>
+                        <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }} numberOfLines={2}>{r.title || r.name}</Text>
+                        <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>{r.kind === 'product' ? r.shopName || 'Shop' : r.sellerName || 'Marketplace'}{(!editable || fixedQty) ? ` · Qty ${r.quantity}` : ''}</Text>
+                        {editable && !fixedQty && (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderWidth: 1, borderColor: c.line, borderRadius: 20 }}>
+                            <Pressable accessibilityRole="button" accessibilityLabel={r.quantity > 1 ? `Decrease quantity of ${r.title || r.name}` : `Remove ${r.title || r.name}`}
+                              onPress={() => (r.quantity > 1 ? setQty(r, r.quantity - 1) : remove())} hitSlop={6}
+                              style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center' }}>
+                              <Feather name={r.quantity > 1 ? 'minus' : 'trash-2'} size={16} color={r.quantity > 1 ? c.text : c.danger} />
+                            </Pressable>
+                            <Text accessibilityLabel={`Quantity ${r.quantity}`} style={{ minWidth: 24, textAlign: 'center', color: c.text, fontWeight: '700', fontSize: 14 }}>{r.quantity}</Text>
+                            <Pressable accessibilityRole="button" accessibilityLabel={`Increase quantity of ${r.title || r.name}`}
+                              onPress={() => setQty(r, r.quantity + 1)} disabled={r.quantity >= 99} hitSlop={6}
+                              style={{ width: 40, height: 36, alignItems: 'center', justifyContent: 'center', opacity: r.quantity >= 99 ? 0.35 : 1 }}>
+                              <Feather name="plus" size={16} color={c.text} />
+                            </Pressable>
+                          </View>
+                        )}
+                      </View>
+                      <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                        <Text style={{ color: c.text, fontWeight: '700', fontSize: 14 }}>{money(Number(r.price) * r.quantity, r.currency)}</Text>
+                        {editable && <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${r.title || r.name} from checkout`} onPress={remove} hitSlop={8}
+                          style={{ minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Feather name="x" size={14} color={c.muted} />
+                          <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}>Remove</Text>
+                        </Pressable>}
+                      </View>
                     </View>
-                    <Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>{money(Number(r.price) * r.quantity, r.currency)}</Text>
-                  </View>
-                ))}
+                  );
+                })}
               </Card>
 
               {!inFlight && (
