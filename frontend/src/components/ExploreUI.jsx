@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, MapPin, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, MapPin, Search, SlidersHorizontal } from 'lucide-react';
 import ExploreNav from './ExploreNav';
 import '../styles/discover.css';
 
