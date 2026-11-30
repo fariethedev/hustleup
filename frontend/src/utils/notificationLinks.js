@@ -19,6 +19,9 @@ export function notificationLink(n) {
     case 'ORDER':
     case 'PROTECTION_CLAIM':
     case 'MY_APPOINTMENT': return '/dashboard?tab=bookings';
+    case 'ORDER_REMINDER_REPLY': return '/dashboard?tab=bookings&view=needsReply';
+    case 'ORDER_REMINDER_PAY': return '/dashboard?tab=bookings&view=buying';
+    case 'ORDER_REMINDER_SEND': return '/dashboard?tab=bookings&view=inProgress';
     case 'APPOINTMENT': return '/dashboard?tab=shop';
     case 'PAYOUT': return '/dashboard?tab=payouts';
     case 'SHOP_ANNOUNCEMENT': return ref ? `/shop/${ref}` : null;

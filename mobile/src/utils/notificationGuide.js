@@ -118,6 +118,24 @@ const GUIDE = {
     next: ['Open the order to see the report and its status.', 'Reply with any photos or details that help resolve it.'],
     action: 'View the report',
   },
+  ORDER_REMINDER_REPLY: {
+    label: 'Reminder: reply to a request',
+    about: 'A buyer asked to book or buy one of your listings a day ago and is still waiting for your answer.',
+    next: ['Accept it, make a counter offer, or decline.', 'Quick replies win more sales. Unanswered requests put buyers off.'],
+    action: 'Reply now',
+  },
+  ORDER_REMINDER_PAY: {
+    label: 'Reminder: finish paying',
+    about: 'The seller accepted your booking, but it is not confirmed until you pay.',
+    next: ['Pay in the app to lock it in. Your money is held until you confirm it arrived.', 'Changed your mind? Cancel it from your orders so the seller knows.'],
+    action: 'Pay now',
+  },
+  ORDER_REMINDER_SEND: {
+    label: 'Reminder: send an order',
+    about: 'A buyer paid two days ago and the order has not been sent or made ready to collect yet.',
+    next: ['Send it to the address shown on the order, or mark it ready to collect.', 'Add the tracking number so the buyer can follow it.', 'You are paid once the buyer confirms it arrived.'],
+    action: 'Open the order',
+  },
   RENTAL_VIEWING: {
     label: 'Viewing',
     about: 'A property viewing was requested or changed.',
