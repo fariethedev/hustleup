@@ -206,7 +206,9 @@ export default function Navbar() {
           notifications.map((n) => (
             <button
               key={n.id}
-              onClick={() => markOneRead(n)}
+              // Opens the notification's own page: the full message, what it means and
+              // what to do next, with a button to the thing it is about.
+              onClick={() => { markOneRead(n); setNotifOpen(false); navigate(`/notifications/${n.id}`); }}
               // Unread rows carry a tinted background and a lime left edge, so the ones
               // that need attention are visible at a glance rather than differing from
               // read ones only by opacity.

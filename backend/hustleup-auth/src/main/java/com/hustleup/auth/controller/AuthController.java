@@ -394,12 +394,24 @@ public class AuthController {
             User created = User.builder()
                     .email(profile.email())
                     .fullName(profile.name())
+                    // A handle like any other signup gets, so the profile never shows the email.
+                    .username(deriveUsername(profile.email()))
                     .password(passwordEncoder.encode(UUID.randomUUID().toString())) // unusable — OAuth-only account
                     .role(Role.BUYER) // default; can switch to SELLER via Onboarding
                     .emailVerified(true) // the provider already verified this address
                     .build();
             return userRepository.save(created);
         });
+        // Accounts made before this fix had the email saved as their name and no username.
+        // Repair them on their next sign-in; a name or handle the person chose is left alone.
+        boolean repaired = false;
+        if (user.getFullName() == null || user.getFullName().isBlank() || user.getFullName().contains("@")) {
+            user.setFullName(profile.name()); repaired = true;
+        }
+        if (user.getUsername() == null || user.getUsername().isBlank() || user.getUsername().contains("@")) {
+            user.setUsername(deriveUsername(user.getEmail())); repaired = true;
+        }
+        if (repaired) user = userRepository.save(user);
 
         String accessToken = tokenProvider.generateAccessToken(user.getEmail(), user.getRole().name());
         String refreshTokenStr = tokenProvider.generateRefreshToken(user.getEmail());

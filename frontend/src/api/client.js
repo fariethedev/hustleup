@@ -495,6 +495,7 @@ export const feedbackApi = {
 // Notifications
 export const notificationsApi = {
   getAll: () => api.get('/notifications'),
+  get: (id) => api.get(`/notifications/${id}`),
   unreadCount: () => api.get('/notifications/unread-count'),
   getUnreadCount: () => api.get('/notifications/unread-count'),
   markRead: (id) => api.patch(`/notifications/${id}/read`),

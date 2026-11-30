@@ -228,6 +228,20 @@ public class NotificationController {
     }
 
     /**
+     * One of the caller's notifications, for the detail page a notification opens to.
+     * Someone else's notification answers 404, the same as a missing one, so ids cannot be probed.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getOne(@PathVariable UUID id) {
+        return getCurrentUser()
+                .map(user -> notificationRepository.findById(id)
+                        .filter(n -> user.getId().equals(n.getUserId()))
+                        .<ResponseEntity<?>>map(ResponseEntity::ok)
+                        .orElse(ResponseEntity.status(404).body(Map.of("error", "Notification not found"))))
+                .orElse(ResponseEntity.status(401).build());
+    }
+
+    /**
      * Helper that resolves the currently authenticated user from the Spring
      * Security context.
      *

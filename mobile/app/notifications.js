@@ -55,8 +55,8 @@ export default function NotificationsScreen() {
       setItems(list => list.map(x => (x.id === n.id ? { ...x, read: true, isRead: true } : x)));
       notificationsApi.markRead(n.id).catch(() => {});
     }
-    const target = typeOf(n).go?.(n);
-    if (target) router.push(target);
+    // Opens the notification's own page: the full message, what it means and what to do next.
+    router.push({ pathname: '/notification/[id]', params: { id: String(n.id) } });
   };
   const markAll = async () => {
     setItems(list => list.map(x => ({ ...x, read: true, isRead: true })));

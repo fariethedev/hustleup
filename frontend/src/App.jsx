@@ -32,6 +32,7 @@ import Jobs from './pages/Jobs';
 import News from './pages/News';
 import PublisherApply from './pages/PublisherApply';
 import Admin from './pages/Admin';
+import NotificationDetail from './pages/NotificationDetail';
 import Swaps from './pages/Swaps';
 import Leaderboard from './pages/Leaderboard';
 import ShopDetail from './pages/ShopDetail';
@@ -140,6 +141,7 @@ export default function App() {
             {/* Admin console. The component redirects a non-admin, but the real gate is
                 server-side: /api/v1/admin/** requires ROLE_ADMIN. */}
             <Route path="/admin" element={<Admin />} />
+            <Route path="/notifications/:id" element={<NotificationDetail />} />
             <Route path="/swaps" element={<Swaps />} />
           </Route>
           {/* Stripe redirects here after Premium checkout. Both routes were missing, so

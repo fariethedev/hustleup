@@ -1125,7 +1125,7 @@ export default function Dashboard() {
                     notifications.map((notif) => (
                       <div
                         key={notif.id}
-                        onClick={() => markNotifRead(notif.id)}
+                        onClick={() => { markNotifRead(notif.id); navigate(`/notifications/${notif.id}`); }}
                         className={`glass rounded-2xl px-4 py-3 cursor-pointer border transition-all ${!notif.read ? 'border-[#CDFF00]/50 bg-[#CDFF00]/5' : 'border-white/5 bg-black/40 hover:border-white/10'}`}
                       >
                         <div className="flex items-baseline justify-between gap-3">

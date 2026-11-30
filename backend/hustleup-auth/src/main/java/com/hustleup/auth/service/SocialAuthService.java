@@ -122,16 +122,24 @@ public class SocialAuthService {
             boolean emailVerified = isTrue(tokenInfo.get("email_verified"));
             String name = asString(tokenInfo.get("name"));
 
-            if (email == null || email.isBlank()) {
+            // tokeninfo for an access token usually carries the email but not the name, and
+            // when only the email came back the account was created with the email as its name.
+            if (email == null || email.isBlank() || name == null || name.isBlank()) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> profile = restTemplate.getForObject(
                         UriComponentsBuilder.fromUriString(GOOGLE_USERINFO_URL)
                                 .queryParam("access_token", accessToken)
                                 .toUriString(), Map.class);
                 if (profile != null) {
-                    email = asString(profile.get("email"));
-                    emailVerified = isTrue(profile.get("email_verified"));
-                    if (name == null) name = asString(profile.get("name"));
+                    if (email == null || email.isBlank()) {
+                        email = asString(profile.get("email"));
+                        emailVerified = isTrue(profile.get("email_verified"));
+                    }
+                    if (name == null || name.isBlank()) name = asString(profile.get("name"));
+                    if (name == null || name.isBlank()) {
+                        String given = asString(profile.get("given_name")), family = asString(profile.get("family_name"));
+                        name = ((given == null ? "" : given) + " " + (family == null ? "" : family)).trim();
+                    }
                 }
             }
 
@@ -144,7 +152,7 @@ public class SocialAuthService {
                 throw new IllegalArgumentException("This Google account's email is not verified");
             }
 
-            return new SocialProfile(email, name != null && !name.isBlank() ? name : email);
+            return new SocialProfile(email, name != null && !name.isBlank() ? name : nameFromEmail(email));
         } catch (RestClientException e) {
             log.warn("Google token verification failed: {}", e.getMessage());
             throw new IllegalArgumentException("Invalid Google token", e);
@@ -208,11 +216,27 @@ public class SocialAuthService {
                 throw new IllegalArgumentException("This Facebook account has no email address — try email signup instead");
             }
             String name = asString(profile.get("name"));
-            return new SocialProfile(email, name != null && !name.isBlank() ? name : email);
+            return new SocialProfile(email, name != null && !name.isBlank() ? name : nameFromEmail(email));
         } catch (RestClientException e) {
             log.warn("Facebook token verification failed: {}", e.getMessage());
             throw new IllegalArgumentException("Invalid Facebook token", e);
         }
+    }
+
+    /**
+     * A readable name when the provider gives none: "jan.kowalski92@gmail.com" becomes
+     * "Jan Kowalski". Never the address itself, which would put someone's email on their profile.
+     */
+    public static String nameFromEmail(String email) {
+        String local = email == null ? "" : email.split("@")[0];
+        String[] parts = local.replaceAll("[0-9]+", " ").split("[._\\-+\\s]+");
+        StringBuilder out = new StringBuilder();
+        for (String p : parts) {
+            if (p.isBlank()) continue;
+            if (out.length() > 0) out.append(' ');
+            out.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        return out.length() > 0 ? out.toString() : "Hustler";
     }
 
     /** Null-safe {@code toString} — provider JSON fields arrive as loosely-typed Objects. */

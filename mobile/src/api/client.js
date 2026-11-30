@@ -383,6 +383,7 @@ export const payoutsApi = {
 
 export const notificationsApi = {
   getAll: () => api.get('/notifications'),
+  get: (id) => api.get(`/notifications/${id}`),
   unreadCount: () => api.get('/notifications/unread-count'),
   markRead: (id) => api.patch(`/notifications/${id}/read`),
   markAllRead: () => api.patch('/notifications/read-all'),
