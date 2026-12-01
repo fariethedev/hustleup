@@ -92,50 +92,54 @@ export default function UserProfileScreen() {
     ['Rating', profile?.avgRating != null && Number(profile.avgRating) > 0 ? Number(profile.avgRating).toFixed(1) : null, false],
   ];
 
+  const meta = [profile?.username ? `@${profile.username}` : null, profile?.city].filter(Boolean).join(' · ');
+  const divider = <View style={{ height: 1, backgroundColor: colors.line }} />;
+  const coverH = Math.round(width * 0.62);
+
   return <Screen back showHeader={false}>
     {loading ? <View style={{ paddingTop: 60 }}><Notice loading message="Loading profile…" /></View> : <>
       {!profile && <View style={{ paddingTop: 50, gap: 12 }}><BackButton /><Notice message={error || 'This profile is unavailable.'} onRetry={load} /></View>}
       {profile && <>
-        {/* Cover */}
-        <View style={{ marginHorizontal: -20, marginTop: -20, height: Math.round(width * 0.5), backgroundColor: colors.purpleSoft }}>
+        {/* Cover leads, like a listing's photos. */}
+        <View style={{ marginHorizontal: -20, marginTop: -20, height: coverH, backgroundColor: colors.purpleSoft }}>
           {profile.shopBannerUrl ? <Image source={{ uri: mediaUrl(profile.shopBannerUrl) }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
             : <LinearGradient colors={[colors.purple, '#4C1D95']} style={{ flex: 1 }} />}
           <View style={{ position: 'absolute', top: 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
             <BackButton overlay />
-            <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share profile" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#00000066', alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share profile" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
               <Feather name="share-2" size={18} color="#FFF" />
             </Pressable>
           </View>
         </View>
 
-        {/* Identity */}
-        <View style={{ marginTop: -52, gap: 10 }}>
-          <View style={{ width: 104, height: 104, borderRadius: 52, borderWidth: 4, borderColor: colors.bg, backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {/* Details on a sheet over the bottom of the cover; the avatar sits on its edge. */}
+        <View style={{ marginHorizontal: -20, marginTop: -44, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.bg, paddingHorizontal: 20, gap: 18 }}>
+          <View style={{ marginTop: -46, width: 96, height: 96, borderRadius: 48, borderWidth: 4, borderColor: colors.bg, backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {profile.avatarUrl ? <Image source={{ uri: mediaUrl(profile.avatarUrl) }} style={{ width: '100%', height: '100%' }} />
-              : <Text style={{ color: colors.purple, fontSize: 40, fontWeight: '900' }}>{name[0].toUpperCase()}</Text>}
+              : <Text style={{ color: colors.purple, fontSize: 38, fontWeight: '900' }}>{name[0].toUpperCase()}</Text>}
           </View>
-          <View style={{ gap: 2 }}>
+
+          <View style={{ gap: 6, marginTop: -6 }}>
+            {!!meta && <Text style={{ color: colors.muted, fontSize: 13, fontWeight: '600' }}>{meta}</Text>}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 24, fontWeight: '800', lineHeight: 30, flexShrink: 1 }}>{name}</Text>
+              <Text numberOfLines={2} style={{ color: colors.text, fontSize: 26, fontWeight: '800', lineHeight: 32, flexShrink: 1 }}>{name}</Text>
               {profile.idVerified && <Feather name="badge-check" size={20} color={colors.purple} accessibilityLabel="Verified" />}
               <PremiumBadge active={profile.premium} />
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              {!!profile.username && <Text style={{ color: colors.muted, fontSize: 14 }}>@{profile.username}</Text>}
-              {followsYou && <View style={{ paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.text, fontSize: 11, fontWeight: '700' }}>Follows you</Text></View>}
-              {profile.privateAccount && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Feather name="lock" size={12} color={colors.muted} /><Text style={{ color: colors.muted, fontSize: 12 }}>Private</Text></View>}
-            </View>
+            {(followsYou || profile.privateAccount) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {followsYou && <View style={{ paddingHorizontal: 10, height: 24, borderRadius: 12, backgroundColor: colors.soft, justifyContent: 'center' }}><Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>Follows you</Text></View>}
+              {profile.privateAccount && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 24, borderRadius: 12, backgroundColor: colors.soft }}><Feather name="lock" size={12} color={colors.muted} /><Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>Private</Text></View>}
+            </View>}
+            {!!profile.bio && <Text style={{ color: colors.text, fontSize: 15, lineHeight: 23, marginTop: 4 }}>{profile.bio}</Text>}
           </View>
-          {!!profile.bio && <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22 }}>{profile.bio}</Text>}
-          {!!profile.city && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Feather name="map-pin" size={14} color={colors.muted} /><Text style={{ color: colors.muted, fontSize: 14 }}>{profile.city}</Text></View>}
 
-          {/* Actions */}
+          {/* Actions, in the listing page's seller-row style. */}
           {own ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Pressable onPress={() => router.push('/profile/edit')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-                <Feather name="pencil" size={16} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }}>Edit profile</Text>
+              <Pressable onPress={() => router.push('/profile/edit')} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+                <Feather name="pencil" size={16} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>Edit profile</Text>
               </Pressable>
-              <Pressable onPress={() => setCreating(true)} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: colors.lime, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+              <Pressable onPress={() => setCreating(true)} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, backgroundColor: colors.lime, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
                 <Feather name="plus" size={16} color={colors.onLime} /><Text style={{ color: colors.onLime, fontWeight: '800', fontSize: 15 }}>Add listing</Text>
               </Pressable>
             </View>
@@ -144,68 +148,74 @@ export default function UserProfileScreen() {
           ) : (
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Pressable onPress={follow} disabled={busy || (!!me && !rel)} accessibilityRole="button" accessibilityState={{ selected: following, busy }}
-                style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: following ? colors.card : colors.lime, borderWidth: 1, borderColor: following ? colors.line : colors.lime, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
-                <Feather name={rel?.isFollowing ? 'check' : rel?.followRequested ? 'clock' : 'user-plus'} size={16} color={following ? colors.text : colors.onLime} />
-                <Text style={{ color: following ? colors.text : colors.onLime, fontWeight: '800', fontSize: 15 }}>{followLabel}</Text>
+                style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: following ? colors.soft : colors.text, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
+                <Feather name={rel?.isFollowing ? 'check' : rel?.followRequested ? 'clock' : 'user-plus'} size={16} color={following ? colors.text : colors.bg} />
+                <Text style={{ color: following ? colors.text : colors.bg, fontWeight: '700', fontSize: 15 }}>{followLabel}</Text>
               </Pressable>
-              <Pressable onPress={message} accessibilityRole="button" style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-                <Feather name="message-circle" size={16} color={colors.text} /><Text style={{ color: colors.text, fontWeight: '800', fontSize: 15 }}>Message</Text>
+              <Pressable onPress={message} accessibilityRole="button" accessibilityLabel={`Message ${name}`}
+                style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                <Feather name="message-circle" size={19} color={colors.text} />
               </Pressable>
             </View>
           )}
 
-          {/* Stats */}
-          <View style={{ flexDirection: 'row', paddingVertical: 12, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
+          {/* Stats in a plain row, no box. */}
+          <View style={{ flexDirection: 'row' }}>
             {stats.map(([label, value, tappable], i) => (
               <Pressable key={label} disabled={!tappable} onPress={() => openPeople(label)} accessibilityRole={tappable ? 'button' : 'text'} accessibilityLabel={`${value ?? 'no'} ${label}`}
-                style={{ flex: 1, alignItems: 'center', gap: 2, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.line }}>
-                <Text style={{ color: colors.text, fontSize: 17, fontWeight: '900' }}>{label === 'Rating' && value ? `★ ${value}` : value ?? '–'}</Text>
+                style={{ flex: 1, alignItems: 'flex-start', gap: 2, paddingLeft: i ? 12 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.line }}>
+                <Text style={{ color: colors.text, fontSize: 18, fontWeight: '900' }}>{label === 'Rating' && value ? `★ ${value}` : value ?? '–'}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
               </Pressable>
             ))}
           </View>
-        </View>
+          {divider}
 
-        {!!error && <Notice message={error} onRetry={load} />}
+          {!!error && <Notice message={error} onRetry={load} />}
 
-        {restricted ? (
-          <View style={{ alignItems: 'center', gap: 8, padding: 26, borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line }}>
-            <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="lock" size={24} color={colors.muted} /></View>
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{profile.privateAccount ? 'This account is private' : 'Content unavailable'}</Text>
-            <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center' }}>{profile.privateAccount ? 'Follow them to see their listings and reviews once they approve.' : 'You can’t see this profile’s content.'}</Text>
-          </View>
-        ) : <>
-          <View style={{ flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: colors.soft }} accessibilityRole="tablist">
-            {[['Listings', listings.length], ['Reviews', reviews.length]].map(([value, count]) => {
-              const on = tab === value;
-              return <Pressable key={value} onPress={() => setTab(value)} accessibilityRole="tab" accessibilityState={{ selected: on }}
-                style={{ flex: 1, height: 42, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.card : 'transparent' }}>
-                <Text style={{ color: on ? colors.text : colors.muted, fontWeight: '700', fontSize: 14 }}>{value}</Text>
-                <Text style={{ color: colors.muted, fontWeight: '700', fontSize: 12 }}>{count}</Text>
-              </Pressable>;
-            })}
-          </View>
-          {tab === 'Listings' ? (listings.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-              {listings.map(item => <ListingCard key={item.id} item={item} onOpen={() => router.push('/listing/' + item.id)} style={{ width: cardW }} />)}
+          {restricted ? (
+            <View style={{ alignItems: 'center', gap: 8, paddingVertical: 28 }}>
+              <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}><Feather name="lock" size={24} color={colors.muted} /></View>
+              <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{profile.privateAccount ? 'This account is private' : 'Content unavailable'}</Text>
+              <Text style={{ color: colors.muted, fontSize: 13, textAlign: 'center' }}>{profile.privateAccount ? 'Follow them to see their listings and reviews once they approve.' : 'You can’t see this profile’s content.'}</Text>
             </View>
-          ) : <EmptyState icon="tag" title={own ? 'You have no listings yet' : 'No listings yet'} body={own ? 'Add something to sell, a service or an event.' : 'Check back later.'} colors={colors} />)
-            : (reviews.length ? reviews.map((review, index) => (
-              <View key={review.id || index} style={{ padding: 14, borderRadius: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, gap: 6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.purple, fontWeight: '900' }}>{(review.reviewerName || review.authorName || '?')[0].toUpperCase()}</Text></View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }} numberOfLines={1}>{review.reviewerName || review.authorName || 'Customer'}</Text>
-                    {!!review.createdAt && <Text style={{ color: colors.muted, fontSize: 12 }}>{new Date(review.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</Text>}
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 1 }} accessibilityLabel={`${review.rating} out of 5 stars`}>
-                    {[1, 2, 3, 4, 5].map(n => <Feather key={n} name="star" size={14} color={n <= review.rating ? '#D97706' : colors.line} fill={n <= review.rating ? '#D97706' : 'none'} />)}
+          ) : <>
+            {/* Underline tabs. */}
+            <View style={{ flexDirection: 'row', gap: 24, borderBottomWidth: 1, borderBottomColor: colors.line, marginTop: -6 }} accessibilityRole="tablist">
+              {[['Listings', listings.length], ['Reviews', reviews.length]].map(([value, count]) => {
+                const on = tab === value;
+                return <Pressable key={value} onPress={() => setTab(value)} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  style={{ minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: on ? colors.text : 'transparent', marginBottom: -1 }}>
+                  <Text style={{ color: on ? colors.text : colors.muted, fontWeight: '800', fontSize: 16 }}>{value}</Text>
+                  <Text style={{ color: colors.muted, fontWeight: '700', fontSize: 13 }}>{count}</Text>
+                </Pressable>;
+              })}
+            </View>
+            {tab === 'Listings' ? (listings.length ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {listings.map(item => <ListingCard key={item.id} item={item} onOpen={() => router.push('/listing/' + item.id)} style={{ width: cardW }} />)}
+              </View>
+            ) : <EmptyState icon="tag" title={own ? 'You have no listings yet' : 'No listings yet'} body={own ? 'Add something to sell, a service or an event.' : 'Check back later.'} colors={colors} />)
+              : (reviews.length ? <View>{reviews.map((review, index) => (
+                <View key={review.id || index}>
+                  {index > 0 && divider}
+                  <View style={{ paddingVertical: 14, gap: 6 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.purpleSoft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: colors.purple, fontWeight: '900' }}>{(review.reviewerName || review.authorName || '?')[0].toUpperCase()}</Text></View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: colors.text, fontWeight: '800', fontSize: 14 }} numberOfLines={1}>{review.reviewerName || review.authorName || 'Customer'}</Text>
+                        {!!review.createdAt && <Text style={{ color: colors.muted, fontSize: 12 }}>{new Date(review.createdAt).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</Text>}
+                      </View>
+                      <View style={{ flexDirection: 'row', gap: 1 }} accessibilityLabel={`${review.rating} out of 5 stars`}>
+                        {[1, 2, 3, 4, 5].map(n => <Feather key={n} name="star" size={14} color={n <= review.rating ? '#D97706' : colors.line} fill={n <= review.rating ? '#D97706' : 'none'} />)}
+                      </View>
+                    </View>
+                    {!!(review.comment || review.content) && <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22 }}>{review.comment || review.content}</Text>}
                   </View>
                 </View>
-                {!!(review.comment || review.content) && <Text style={{ color: colors.text, fontSize: 14, lineHeight: 21 }}>{review.comment || review.content}</Text>}
-              </View>
-            )) : <EmptyState icon="star" title="No reviews yet" body="Reviews appear after completed orders and bookings." colors={colors} />)}
-        </>}
+              ))}</View> : <EmptyState icon="star" title="No reviews yet" body="Reviews appear after completed orders and bookings." colors={colors} />)}
+          </>}
+        </View>
       </>}
     </>}
     <CreateListingModal visible={creating} onClose={() => setCreating(false)} onCreated={load} />
