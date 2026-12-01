@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { CropHost } from '../native/ImageCropper';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '../native/Icon';
 import { useRouter } from 'expo-router';
@@ -11,10 +11,8 @@ import { promptPayouts } from '../../utils/payoutsPrompt';
 import { pickCroppedPhotos, uploadAsset } from '../../utils/media';
 import WriteDescriptionButton from './WriteDescriptionButton';
 
-import { usePalette } from '../native/Kit';
+import { fonts, usePalette } from '../native/Kit';
 
-const LIME = '#CDFF00';
-const PURPLE = '#7D39EB';
 const SELLER_CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'ZAR', 'CAD', 'AUD', 'CHF', 'SEK', 'NOK', 'DKK', 'CZK', 'HUF', 'JPY'];
 const blank = { title: '', description: '', price: '', currency: 'PLN', city: '', listingType: '', negotiable: false, swapEnabled: false, agentFee: false, agentFeeAmount: '' };
 
@@ -25,21 +23,6 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
   const [step, setStep] = useState(0);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const scroll = useRef(null);
-  const s = { ...baseStyles,
-    screen: [baseStyles.screen, { backgroundColor: colors.bg }],
-    heading: [baseStyles.heading, { color: colors.text }],
-    label: [baseStyles.label, { color: colors.text }],
-    muted: [baseStyles.muted, { color: colors.muted }],
-    text: [baseStyles.text, { color: colors.text }],
-    categoryText: [baseStyles.categoryText, { color: colors.text }],
-    category: [baseStyles.category, { backgroundColor: colors.card, borderColor: colors.line, width: '48%', flexDirection: 'column', justifyContent: 'center', paddingVertical: 16 }],
-    input: [baseStyles.input, { backgroundColor: colors.light ? '#FBFAFF' : '#111018', borderColor: colors.light ? '#DDD6FE' : '#382A4C', color: colors.text }],
-    selection: [baseStyles.selection, { color: PURPLE }],
-    fieldLabel: [baseStyles.fieldLabel, { color: colors.light ? '#7D39EB' : '#C4B5FD' }],
-    currencySelect: [baseStyles.currencySelect, { backgroundColor: colors.light ? '#FBFAFF' : '#111018', borderColor: currencyOpen ? PURPLE : (colors.light ? '#DDD6FE' : '#382A4C') }],
-    currencyMenu: [baseStyles.currencyMenu, { backgroundColor: colors.light ? '#FFFFFF' : '#17141F', borderColor: colors.light ? '#DDD6FE' : '#382A4C' }],
-    header: [baseStyles.header, { borderColor: colors.line }],
-  };
   const move = value => { setStep(value); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const [draft, setDraft] = useState(blank);
   const [images, setImages] = useState([]);
@@ -121,124 +104,181 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
     finally { submitting.current = false; setBusy(false); }
   };
 
+  const c = colors;
+  const STEPS = ['Category', 'Details', 'Photos'];
+  const input = { minHeight: 54, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, paddingVertical: 14, color: c.text, fontFamily: fonts.body, fontSize: 16 };
+  const fieldLabel = { color: c.text, fontFamily: fonts.medium, fontSize: 13 };
+  const section = text => <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 18, marginTop: 8 }}>{text}</Text>;
+  const label = text => <Text style={fieldLabel}>{text}</Text>;
+  const switchRow = (title, subtitle, value, onChange) => (
+    <Pressable onPress={() => onChange(!value)} disabled={busy} accessibilityRole="switch" accessibilityState={{ checked: value }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 15 }}>{title}</Text>
+        {!!subtitle && <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 18 }}>{subtitle}</Text>}
+      </View>
+      <Switch value={value} onValueChange={onChange} disabled={busy} trackColor={{ true: c.purple, false: c.line }} thumbColor="#FFFFFF" />
+    </Pressable>
+  );
+  const card = children => <View style={{ borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, paddingVertical: 6 }}>{children}</View>;
+  const divider = <View style={{ height: 1, backgroundColor: c.line }} />;
+  const next = () => {
+    if (step === 0) {
+      if (!draft.listingType) { Alert.alert('Choose a category', 'Select what you are offering to continue.'); return; }
+      move(1);
+    } else submit();
+  };
+  const currencyButton = (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Currency, ${draft.currency}`} accessibilityState={{ expanded: currencyOpen }} onPress={() => setCurrencyOpen(open => !open)} disabled={busy}
+      style={{ minHeight: 54, minWidth: 96, paddingHorizontal: 14, borderRadius: 16, borderWidth: currencyOpen ? 2 : 1, borderColor: currencyOpen ? c.accent : c.line, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+      <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 16 }}>{draft.currency}</Text>
+      <Feather name={currencyOpen ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
+    </Pressable>
+  );
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close}>
-      <View style={[s.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <View style={s.header}>
-          <TouchableOpacity style={s.icon} onPress={close} disabled={busy || picking} accessibilityLabel="Close listing editor"><Feather name="x" size={24} color={colors.text} /></TouchableOpacity>
-          <Text style={s.heading}>Add listing</Text>
-          <Text style={s.muted}>{step + 1}/3</Text>
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+            <TouchableOpacity onPress={close} disabled={busy || picking} accessibilityLabel="Close listing editor" style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.soft }}>
+              <Feather name="x" size={20} color={c.text} />
+            </TouchableOpacity>
+            <Text style={{ flex: 1, textAlign: 'center', color: c.text, fontFamily: fonts.heading, fontSize: 17 }}>New listing</Text>
+            <View style={{ width: 44 }} />
+          </View>
+          <View style={{ gap: 6 }} accessible accessibilityLabel={`Step ${step + 1} of 3, ${STEPS[step]}`}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>{STEPS.map((_, i) => <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= step ? c.accent : c.line }} />)}</View>
+            <Text style={{ color: c.muted, fontFamily: fonts.medium, fontSize: 13 }}>Step {step + 1} of 3 · {STEPS[step]}</Text>
+          </View>
         </View>
+
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView ref={scroll} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-            <Text style={s.muted}>{['Category · What are you offering?', 'Details · Tell buyers more', 'Photos · Review and publish'][step]}</Text>
+          <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
             {step === 0 && <>
-            <Text style={s.label}>Choose a category</Text>
-            <View style={s.categories}>
-              {LISTING_CATEGORIES.map(category => {
-                const selected = draft.listingType === category.key;
-                return <TouchableOpacity key={category.key} style={[s.category, selected && s.selected]} disabled={busy} onPress={() => { if (draft.listingType !== category.key) setExtra(defaultExtra(category.key)); field('listingType', category.key); }} accessibilityRole="radio" accessibilityState={{ checked: selected }}>
-                  <Feather name={selected ? 'check-circle' : category.icon} size={18} color={selected ? '#FFFFFF' : colors.text} />
-                  <Text style={[s.categoryText, selected && { color: '#FFFFFF' }]}>{category.label}</Text>
-                </TouchableOpacity>;
-              })}
-            </View>
-            <Text style={s.selection} accessibilityLiveRegion="polite">{draft.listingType ? `Selected: ${categoryLabel(draft.listingType)}` : 'No category selected'}</Text>
-            </>}
-            {step === 1 && <>
-            <Text style={s.label}>Add the essentials</Text>
-            <Text style={s.fieldLabel}>{(TYPE_COPY[draft.listingType]?.title || 'TITLE *').toUpperCase()}</Text>
-            <TextInput accessibilityLabel="Listing title" style={s.input} value={draft.title} onChangeText={value => field('title', value)} placeholder={TYPE_COPY[draft.listingType]?.titleHint || 'What are you offering?'} placeholderTextColor="#777" maxLength={120} editable={!busy} />
-            <Text style={s.fieldLabel}>CURRENCY *</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Currency, ${draft.currency}`} accessibilityState={{ expanded: currencyOpen }} style={s.currencySelect} onPress={() => setCurrencyOpen(open => !open)} disabled={busy}>
-              <Text style={[s.currencyValue, { color: colors.text }]}>{draft.currency}</Text>
-              <Feather name={currencyOpen ? 'chevron-up' : 'chevron-down'} size={20} color={PURPLE} />
-            </TouchableOpacity>
-            {currencyOpen && <View style={s.currencyMenu}>
-              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 220 }}>
-                {SELLER_CURRENCIES.map(code => {
-                  const selected = draft.currency === code;
-                  return <TouchableOpacity key={code} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={() => { field('currency', code); setCurrencyOpen(false); }} style={[baseStyles.currencyOption, selected && baseStyles.currencyOptionSelected]}>
-                    <Text style={{ color: selected ? '#FFFFFF' : colors.text, fontSize: 15, fontWeight: selected ? '700' : '500' }}>{code}</Text>
-                    {selected && <Feather name="check" size={18} color="#FFFFFF" />}
-                  </TouchableOpacity>;
+              <View style={{ gap: 4, marginBottom: 4 }}>
+                <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 26, letterSpacing: -0.4 }}>What are you offering?</Text>
+                <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 15 }}>Pick the closest fit. You describe it in the next step.</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                {LISTING_CATEGORIES.map(category => {
+                  const on = draft.listingType === category.key;
+                  return <Pressable key={category.key} disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={category.label}
+                    onPress={() => { if (draft.listingType !== category.key) setExtra(defaultExtra(category.key)); field('listingType', category.key); }}
+                    style={({ pressed }) => ({ width: '47.8%', minHeight: 104, padding: 14, borderRadius: 20, borderWidth: on ? 2 : 1, borderColor: on ? c.purple : c.line, backgroundColor: on ? c.purpleSoft : c.card, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.purple : c.soft }}>
+                        <Feather name={category.icon} size={19} color={on ? '#FFFFFF' : c.text} />
+                      </View>
+                      {on && <Feather name="check-circle" size={20} color={c.purple} />}
+                    </View>
+                    <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 15 }} numberOfLines={2}>{category.label}</Text>
+                  </Pressable>;
                 })}
-              </ScrollView>
-            </View>}
-            {draft.listingType !== 'EVENT' && <>
-            <Text style={s.fieldLabel}>{(TYPE_COPY[draft.listingType]?.price || 'Price').toUpperCase()} IN {draft.currency} *</Text>
-            <TextInput accessibilityLabel={`Price in ${draft.currency}`} style={s.input} value={draft.price} onChangeText={value => field('price', value)} placeholder={TYPE_COPY[draft.listingType]?.priceHint || '0.00'} placeholderTextColor="#777" keyboardType="decimal-pad" editable={!busy} />
+              </View>
             </>}
-            <TouchableOpacity style={s.toggle} accessibilityRole="switch" accessibilityState={{ checked: draft.negotiable }} onPress={() => field('negotiable', !draft.negotiable)} disabled={busy}>
-              <Feather name={draft.negotiable ? 'check-square' : 'square'} size={22} color={PURPLE} /><Text style={s.text}>Open to offers</Text>
-            </TouchableOpacity>
-            {['GOODS', 'FASHION', 'SKILL', 'HAIR_BEAUTY'].includes(draft.listingType) && <TouchableOpacity style={s.toggle} accessibilityRole="switch" accessibilityState={{ checked: draft.swapEnabled }} onPress={() => field('swapEnabled', !draft.swapEnabled)} disabled={busy}>
-              <Feather name={draft.swapEnabled ? 'check-square' : 'square'} size={22} color={PURPLE} /><View style={{ flex: 1 }}><Text style={s.text}>Open to swaps</Text><Text style={s.muted}>Let people offer an item (plus a cash top-up) instead of paying in full.</Text></View>
-            </TouchableOpacity>}
-            <Text style={s.fieldLabel}>DESCRIPTION (OPTIONAL)</Text>
-            <WriteDescriptionButton disabled={busy} current={draft.description} onWritten={text => field('description', text)}
-              details={{ title: draft.title, category: categoryLabel(draft.listingType), price: draft.price, currency: draft.currency, city: draft.city }} />
-            <TextInput accessibilityLabel="Description" style={[s.input, { minHeight: 100, textAlignVertical: 'top' }]} value={draft.description} onChangeText={value => field('description', value)} multiline placeholder="Condition, details, or what is included" placeholderTextColor="#777" editable={!busy} />
-            <ListingTypeFields type={draft.listingType} extra={extra} setExtra={setExtra} inputStyle={s.input} fieldLabelStyle={s.fieldLabel} colors={colors} currency={draft.currency} />
-            <Text style={s.fieldLabel}>{draft.listingType === 'LUGGAGE' ? 'DEPARTING FROM' : 'CITY (OPTIONAL)'}</Text>
-            <TextInput accessibilityLabel="City" style={s.input} value={draft.city} onChangeText={value => field('city', value)} placeholder="e.g. Warsaw or Remote" placeholderTextColor="#777" editable={!busy} />
-            {draft.listingType === 'RENTAL' && <TouchableOpacity style={s.toggle} accessibilityRole="switch" accessibilityState={{ checked: draft.agentFee }} onPress={() => field('agentFee', !draft.agentFee)} disabled={busy}>
-              <Feather name={draft.agentFee ? 'check-square' : 'square'} size={22} color={PURPLE} /><Text style={s.text}>Agent fee applies</Text>
-            </TouchableOpacity>}
-            {draft.listingType === 'RENTAL' && draft.agentFee && <><Text style={s.fieldLabel}>AGENT FEE IN {draft.currency} *</Text><TextInput accessibilityLabel={`Agent fee in ${draft.currency}`} style={s.input} value={draft.agentFeeAmount} onChangeText={value => field('agentFeeAmount', value)} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor="#777" editable={!busy} /></>}
+
+            {step === 1 && <>
+              {section('The basics')}
+              <View style={{ gap: 8 }}>
+                {label(String(TYPE_COPY[draft.listingType]?.title || 'Title').replace(/\s*\*$/, ''))}
+                <TextInput accessibilityLabel="Listing title" style={input} value={draft.title} onChangeText={value => field('title', value)} placeholder={TYPE_COPY[draft.listingType]?.titleHint || 'What are you offering?'} placeholderTextColor={c.muted} maxLength={120} editable={!busy} />
+              </View>
+              {draft.listingType !== 'EVENT' ? <View style={{ gap: 8 }}>
+                {label(TYPE_COPY[draft.listingType]?.price || 'Price')}
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TextInput accessibilityLabel={`Price in ${draft.currency}`} style={[input, { flex: 1 }]} value={draft.price} onChangeText={value => field('price', value)} placeholder={TYPE_COPY[draft.listingType]?.priceHint || '0.00'} placeholderTextColor={c.muted} keyboardType="decimal-pad" editable={!busy} />
+                  {currencyButton}
+                </View>
+              </View> : <View style={{ gap: 8 }}>{label('Currency')}<View style={{ flexDirection: 'row' }}>{currencyButton}</View></View>}
+              {currencyOpen && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {SELLER_CURRENCIES.map(code => {
+                  const on = draft.currency === code;
+                  return <Pressable key={code} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { field('currency', code); setCurrencyOpen(false); }}
+                    style={{ minHeight: 40, minWidth: 64, paddingHorizontal: 12, borderRadius: 20, borderWidth: 1, borderColor: on ? c.purple : c.line, backgroundColor: on ? c.purple : c.card, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: on ? '#FFFFFF' : c.text, fontFamily: fonts.medium, fontSize: 14 }}>{code}</Text>
+                  </Pressable>;
+                })}
+              </View>}
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
+                <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 18 }}>Description</Text>
+                <WriteDescriptionButton disabled={busy} current={draft.description} onWritten={text => field('description', text)}
+                  details={{ title: draft.title, category: categoryLabel(draft.listingType), price: draft.price, currency: draft.currency, city: draft.city }} />
+              </View>
+              <TextInput accessibilityLabel="Description" style={[input, { minHeight: 120, textAlignVertical: 'top' }]} value={draft.description} onChangeText={value => field('description', value)} multiline placeholder="Condition, details, or what is included" placeholderTextColor={c.muted} editable={!busy} />
+
+              <ListingTypeFields type={draft.listingType} extra={extra} setExtra={setExtra} inputStyle={input} fieldLabelStyle={fieldLabel} colors={c} currency={draft.currency} />
+
+              {section('Where')}
+              <View style={{ gap: 8 }}>
+                {label(draft.listingType === 'LUGGAGE' ? 'Departing from' : 'City (optional)')}
+                <TextInput accessibilityLabel="City" style={input} value={draft.city} onChangeText={value => field('city', value)} placeholder="e.g. Warsaw or Remote" placeholderTextColor={c.muted} editable={!busy} />
+              </View>
+
+              {section('Options')}
+              {card(<>
+                {switchRow('Open to offers', 'Buyers can suggest a price. You accept, counter or decline.', draft.negotiable, v => field('negotiable', v))}
+                {['GOODS', 'FASHION', 'SKILL', 'HAIR_BEAUTY'].includes(draft.listingType) && <>{divider}{switchRow('Open to swaps', 'Let people offer an item (plus a cash top-up) instead of paying in full.', !!draft.swapEnabled, v => field('swapEnabled', v))}</>}
+                {draft.listingType === 'RENTAL' && <>{divider}{switchRow('Agent fee applies', 'Shown to renters up front, next to the rent.', draft.agentFee, v => field('agentFee', v))}</>}
+              </>)}
+              {draft.listingType === 'RENTAL' && draft.agentFee && <View style={{ gap: 8 }}>
+                {label(`Agent fee in ${draft.currency}`)}
+                <TextInput accessibilityLabel={`Agent fee in ${draft.currency}`} style={input} value={draft.agentFeeAmount} onChangeText={value => field('agentFeeAmount', value)} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={c.muted} editable={!busy} />
+              </View>}
             </>}
+
             {step === 2 && <>
-            <Text style={s.label}>{draft.title}</Text>
-            <Text style={s.muted}>{categoryLabel(draft.listingType)} · {draft.price} {draft.currency}{draft.city ? ` · ${draft.city}` : ''}</Text>
-            <Text style={s.label}>{TYPE_COPY[draft.listingType]?.photos || 'Add photos (optional)'}</Text>
-            <Text style={s.muted}>Choose up to {6 - images.length} at once, then crop each one. The first photo is the cover. {images.length}/6</Text>
-            <View style={s.categories}>
-              {images.map((image, index) => <View key={`${image.uri}:${index}`}>
-                <Image source={{ uri: image.uri }} style={s.photo} />
-                <TouchableOpacity style={s.remove} disabled={busy} onPress={() => setImages(old => old.filter((_, i) => i !== index))} accessibilityLabel={`Remove photo ${index + 1}`}><Feather name="x" size={20} color="#FFF" /></TouchableOpacity>
-              </View>)}
-              {images.length < 6 && <TouchableOpacity style={[s.photo, s.add]} onPress={pick} disabled={busy || picking} accessibilityLabel="Choose and crop photo">
-                {picking ? <ActivityIndicator color={colors.accent} /> : <><Feather name="crop" size={24} color={colors.accent} /><Text style={s.text}>{images.length ? 'Add more' : 'Add photos'}</Text></>}
-              </TouchableOpacity>}
-            </View>
-            <TouchableOpacity style={[s.toggle, { marginTop: 8 }]} accessibilityRole="switch" accessibilityState={{ checked: shareToFeed }} onPress={() => setShareToFeed(v => !v)} disabled={busy}>
-              <Feather name={shareToFeed ? 'check-square' : 'square'} size={22} color={PURPLE} />
-              <View style={{ flex: 1 }}><Text style={s.text}>Also share to the feed</Text><Text style={s.muted}>Posts your listing with its first photo so followers see it.</Text></View>
-            </TouchableOpacity>
+              <View style={{ gap: 4 }}>
+                <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 24, letterSpacing: -0.3 }}>{TYPE_COPY[draft.listingType]?.photos || 'Add photos'}</Text>
+                <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 }}>Up to 6. Choose several at once and crop each one. The first is the cover. {images.length}/6</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                {images.map((image, index) => <View key={`${image.uri}:${index}`} style={{ width: '31.5%', aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: c.soft }}>
+                  <Image source={{ uri: image.uri }} style={{ width: '100%', height: '100%' }} />
+                  {index === 0 && <View style={{ position: 'absolute', left: 6, bottom: 6, paddingHorizontal: 8, height: 22, borderRadius: 11, backgroundColor: c.lime, justifyContent: 'center' }}><Text style={{ color: c.onLime, fontSize: 11, fontFamily: fonts.medium }}>Cover</Text></View>}
+                  <TouchableOpacity disabled={busy} onPress={() => setImages(old => old.filter((_, i) => i !== index))} accessibilityLabel={`Remove photo ${index + 1}`}
+                    style={{ position: 'absolute', right: 4, top: 4, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather name="x" size={16} color="#FFF" />
+                  </TouchableOpacity>
+                </View>)}
+                {images.length < 6 && <Pressable onPress={pick} disabled={busy || picking} accessibilityRole="button" accessibilityLabel="Choose photos"
+                  style={({ pressed }) => ({ width: '31.5%', aspectRatio: 1, borderRadius: 16, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.purple, backgroundColor: c.purpleSoft, alignItems: 'center', justifyContent: 'center', gap: 6, opacity: pressed ? 0.8 : 1 })}>
+                  {picking ? <ActivityIndicator color={c.purple} /> : <><Feather name="image-plus" size={24} color={c.purple} /><Text style={{ color: c.purple, fontFamily: fonts.medium, fontSize: 13 }}>{images.length ? 'Add more' : 'Add photos'}</Text></>}
+                </Pressable>}
+              </View>
+
+              {section('Preview')}
+              <View style={{ flexDirection: 'row', gap: 12, padding: 12, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+                <View style={{ width: 84, height: 105, borderRadius: 14, overflow: 'hidden', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
+                  {images[0] ? <Image source={{ uri: images[0].uri }} style={{ width: '100%', height: '100%' }} /> : <Feather name="image" size={22} color={c.muted} />}
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 12 }}>{[categoryLabel(draft.listingType), draft.city.trim()].filter(Boolean).join(' · ')}</Text>
+                  <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 15 }} numberOfLines={2}>{draft.title || 'Untitled'}</Text>
+                  {draft.listingType !== 'EVENT' && !!draft.price && <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, backgroundColor: c.lime }}><Text style={{ color: c.onLime, fontFamily: fonts.heading, fontSize: 15 }}>{Number(draft.price.replace(',', '.')) === 0 ? 'Free' : `${draft.price} ${draft.currency}`}</Text></View>}
+                  {!!draft.description && <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 13 }} numberOfLines={2}>{draft.description}</Text>}
+                </View>
+              </View>
+              {card(switchRow('Also share to the feed', 'Posts your listing with its first photo so followers see it.', shareToFeed, setShareToFeed))}
             </>}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.bg }}>
-            {step > 0 && <TouchableOpacity accessibilityRole="button" disabled={busy || picking} onPress={() => move(step - 1)} style={{ minWidth: 64, minHeight: 52, justifyContent: 'center' }}><Text style={s.text}>Back</Text></TouchableOpacity>}
-            <TouchableOpacity accessibilityRole="button" style={[s.publish, { flex: 1, marginTop: 0 }, (busy || picking) && { opacity: 0.5 }]} disabled={busy || picking} onPress={() => {
-              if (step === 0) {
-                if (!draft.listingType) { Alert.alert('Choose a category', 'Select what you are offering to continue.'); return; }
-                move(1);
-              } else submit();
-            }}>
-              {busy ? <ActivityIndicator color="#050505" /> : <Text style={s.publishText}>{step === 2 ? 'Publish listing' : 'Continue'}</Text>}
-            </TouchableOpacity>
+
+          <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+            {step > 0 && <Pressable accessibilityRole="button" disabled={busy || picking} onPress={() => move(step - 1)}
+              style={({ pressed }) => ({ minHeight: 54, paddingHorizontal: 22, borderRadius: 27, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+              <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 16 }}>Back</Text>
+            </Pressable>}
+            <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: busy || picking }} disabled={busy || picking} onPress={next}
+              style={({ pressed }) => ({ flex: 1, minHeight: 54, borderRadius: 27, backgroundColor: c.lime, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: busy || picking ? 0.6 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              {busy ? <ActivityIndicator color={c.onLime} /> : <>
+                <Text style={{ color: c.onLime, fontFamily: fonts.heading, fontSize: 16 }}>{step === 2 ? 'Publish listing' : 'Continue'}</Text>
+                <Feather name={step === 2 ? 'check' : 'arrow-right'} size={18} color={c.onLime} />
+              </>}
+            </Pressable>
           </View>
         </KeyboardAvoidingView>
       </View>
     <CropHost /></Modal>
   );
 }
-
-const baseStyles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0A0A' }, header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#292432' },
-  icon: { minWidth: 48, minHeight: 48, justifyContent: 'center' }, heading: { color: '#FFF', fontSize: 20, fontWeight: '700' },
-  content: { padding: 20, paddingBottom: 40, gap: 12 }, label: { color: '#FFF', fontSize: 17, fontWeight: '700', marginTop: 12 },
-  fieldLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.8, marginTop: 4 },
-  currencySelect: { minHeight: 54, borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  currencyValue: { fontSize: 16, fontWeight: '700', letterSpacing: 0.2 },
-  currencyMenu: { borderWidth: 1, borderRadius: 14, overflow: 'hidden', marginTop: -5 },
-  currencyOption: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#30293A' },
-  currencyOptionSelected: { backgroundColor: PURPLE },
-  muted: { color: '#AAA', fontSize: 14 }, text: { color: '#EEE', fontSize: 14 }, selection: { color: LIME, fontSize: 14 },
-  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, category: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 14, gap: 8, borderRadius: 14, borderWidth: 1, borderColor: '#444' },
-  selected: { backgroundColor: PURPLE, borderColor: PURPLE }, categoryText: { color: '#EEE', fontSize: 14, fontWeight: '600' },
-  input: { backgroundColor: '#111018', borderWidth: 1, borderColor: '#382A4C', borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, color: '#FFF', fontSize: 16, minHeight: 52 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }, photo: { width: 100, height: 110, borderRadius: 12 },
-  add: { borderWidth: 1, borderColor: '#555', alignItems: 'center', justifyContent: 'center', gap: 8 }, remove: { position: 'absolute', right: 0, top: 0, width: 44, height: 44, borderRadius: 12, backgroundColor: '#000A', alignItems: 'center', justifyContent: 'center' },
-  publish: { minHeight: 52, borderRadius: 15, backgroundColor: LIME, justifyContent: 'center', alignItems: 'center', marginTop: 16 }, publishText: { color: '#050505', fontSize: 15, fontWeight: '700' },
-});
