@@ -1110,7 +1110,10 @@ export default function CommunityFeed() {
         showsVerticalScrollIndicator={false}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
-        ListHeaderComponent={renderHeader}
+        // The header element, not the function: a new function each render is a new component
+        // type to FlatList, so the whole header (and StoryBar, which fetches on mount) was torn
+        // down and rebuilt on every feed update, flooding the stories endpoint.
+        ListHeaderComponent={renderHeader()}
         ListEmptyComponent={<View style={{ padding: 16 }}>{loading ? <ActivityIndicator color={colors.accent} /> : !feedError && <Notice message={mainTab === 'saved' ? 'Posts you save on HustleSpace appear here.' : mainTab === 'following' ? 'Posts from people you follow will appear here.' : mainTab === 'communities' ? 'No community posts yet.' : 'No posts yet. Start a conversation.'} />}</View>}
         contentContainerStyle={{ paddingBottom: 110 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />}
