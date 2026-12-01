@@ -324,8 +324,8 @@ export default function CreateListing() {
             >
               <fieldset>
                 <legend className="text-base font-bold text-white mb-1">What are you listing?</legend>
-                <p className="mb-4 text-sm text-gray-400">Pick one category below. Choose the closest match — no typing needed.</p>
-                <div className="grid grid-cols-2 gap-2.5">
+                <p className="mb-3 text-sm text-gray-400">Pick the closest match.</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {LISTING_TYPES.map((type) => {
                     const Icon = type.icon;
                     const isActive = form.listingType === type.value;
@@ -334,7 +334,7 @@ export default function CreateListing() {
                         key={type.value}
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.98 }}
-                        className={`relative cursor-pointer p-3.5 rounded-xl border text-left transition-colors flex flex-col items-start gap-2 overflow-hidden focus-within:ring-2 focus-within:ring-[#CDFF00] ${
+                        className={`relative cursor-pointer min-h-12 px-3 py-2.5 rounded-xl border text-left transition-colors flex items-center gap-2.5 overflow-hidden focus-within:ring-2 focus-within:ring-[#CDFF00] ${
                           isActive
                             ? 'border-[#CDFF00] text-[#CDFF00]'
                             : 'bg-black/50 border-white/10 text-gray-400 hover:border-white/30 hover:text-white'
@@ -357,10 +357,9 @@ export default function CreateListing() {
                           transition={{ duration: 0.35 }}
                           className="relative"
                         >
-                          <Icon className="w-6 h-6" />
+                          <Icon className="w-5 h-5" />
                         </Motion.span>
-                        <span className="relative text-sm font-semibold leading-snug">{type.label}</span>
-                        <span className="relative text-xs leading-relaxed text-gray-400">{LISTING_GUIDANCE[type.value]?.examples}</span>
+                        <span className="relative min-w-0 pr-4 text-sm font-semibold leading-tight">{type.label}</span>
                         <AnimatePresence>
                           {isActive && (
                             <Motion.span
@@ -378,7 +377,10 @@ export default function CreateListing() {
                     );
                   })}
                 </div>
-                {form.listingType && <p className="mt-3 rounded-xl bg-[#CDFF00]/5 border border-[#CDFF00]/15 p-3 text-sm leading-relaxed text-gray-300">{LISTING_GUIDANCE[form.listingType]?.hint}</p>}
+                {form.listingType && <p className="mt-3 rounded-xl bg-[#CDFF00]/5 border border-[#CDFF00]/15 p-3 text-sm leading-relaxed text-gray-300">
+                  {LISTING_GUIDANCE[form.listingType]?.examples && <span className="block text-gray-400">{LISTING_GUIDANCE[form.listingType].examples}</span>}
+                  {LISTING_GUIDANCE[form.listingType]?.hint}
+                </p>}
               </fieldset>
 
               <div>

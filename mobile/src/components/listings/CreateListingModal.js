@@ -157,22 +157,19 @@ export default function CreateListingModal({ visible, onClose, onCreated }) {
           <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
             {step === 0 && <>
               <View style={{ gap: 4, marginBottom: 4 }}>
-                <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 26, letterSpacing: -0.4 }}>What are you offering?</Text>
+                <Text style={{ color: c.text, fontFamily: fonts.heading, fontSize: 24, letterSpacing: -0.4 }}>What are you offering?</Text>
                 <Text style={{ color: c.muted, fontFamily: fonts.body, fontSize: 15 }}>Pick the closest fit. You describe it in the next step.</Text>
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
                 {LISTING_CATEGORIES.map(category => {
                   const on = draft.listingType === category.key;
                   return <Pressable key={category.key} disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={category.label}
                     onPress={() => { if (draft.listingType !== category.key) setExtra(defaultExtra(category.key)); field('listingType', category.key); }}
-                    style={({ pressed }) => ({ width: '47.8%', minHeight: 104, padding: 14, borderRadius: 20, borderWidth: on ? 2 : 1, borderColor: on ? c.purple : c.line, backgroundColor: on ? c.purpleSoft : c.card, justifyContent: 'space-between', opacity: pressed ? 0.85 : 1 })}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.purple : c.soft }}>
-                        <Feather name={category.icon} size={19} color={on ? '#FFFFFF' : c.text} />
-                      </View>
-                      {on && <Feather name="check-circle" size={20} color={c.purple} />}
+                    style={({ pressed }) => ({ width: '48.3%', minHeight: 58, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 16, borderWidth: on ? 2 : 1, borderColor: on ? c.purple : c.line, backgroundColor: on ? c.purpleSoft : c.card, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.85 : 1 })}>
+                    <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.purple : c.soft }}>
+                      <Feather name={on ? 'check' : category.icon} size={17} color={on ? '#FFFFFF' : c.text} />
                     </View>
-                    <Text style={{ color: c.text, fontFamily: fonts.medium, fontSize: 15 }} numberOfLines={2}>{category.label}</Text>
+                    <Text style={{ flex: 1, color: c.text, fontFamily: fonts.medium, fontSize: 14 }} numberOfLines={2}>{category.label}</Text>
                   </Pressable>;
                 })}
               </View>
