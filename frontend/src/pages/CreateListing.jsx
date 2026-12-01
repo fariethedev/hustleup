@@ -8,7 +8,7 @@ import { LISTING_TYPES, CURRENCIES, POLISH_CITIES, formatPrice } from '../utils/
 import { SHIPPING_METHODS, defaultMethodFor, getMethod } from '../utils/shipping';
 import { useSellerAccess } from '../hooks/useSellerAccess';
 import SellerUpgrade from '../components/SellerUpgrade';
-import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveLeft, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2 } from 'lucide-react';
+import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveLeft, MoveRight, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2 } from 'lucide-react';
 import { isVideoUrl } from '../utils/media';
 import ImageCropper from '../components/ImageCropper';
 import UploadPreview from '../components/UploadPreview';
@@ -251,134 +251,43 @@ export default function CreateListing() {
     // once there is room. Vertically centring on a phone put the first field under the fold
     // whenever the keyboard opened, and py-10 on a 375px screen is a tenth of the viewport
     // spent on nothing.
-    <div className="relative min-h-[calc(100dvh-3.5rem)] flex items-start sm:items-center justify-center px-3 sm:px-4 pt-4 pb-10 sm:py-10 overflow-hidden">
-      {/* Two slow-drifting glows rather than a static page — fixed so they don't scroll
-          with a tall step 3, and pointer-events-none so they never steal a tap meant for
-          the form sitting on top of them. */}
-      <Motion.div
-        aria-hidden="true"
-        className="fixed -z-10 top-[-10%] left-[-10%] w-[55vmax] h-[55vmax] rounded-full bg-[#CDFF00]/10 blur-3xl pointer-events-none"
-        animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
-        transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      <Motion.div
-        aria-hidden="true"
-        className="fixed -z-10 bottom-[-15%] right-[-10%] w-[50vmax] h-[50vmax] rounded-full bg-[#7D39EB]/10 blur-3xl pointer-events-none"
-        animate={{ x: [0, -30, 0], y: [0, -40, 0] }}
-        transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
-      />
-
-      <Motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative w-full max-w-xl"
-      >
-        <Motion.h1
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="text-2xl sm:text-4xl font-heading font-extrabold text-white mb-1 sm:mb-2 tracking-wide text-center"
-        >
-          Add a <span className="text-[#CDFF00]">listing</span>
-        </Motion.h1>
-        <AnimatePresence mode="wait">
-          <Motion.p
-            key={step}
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="text-gray-400 mb-5 sm:mb-8 font-bold tracking-wider text-xs sm:text-sm text-center"
-          >
-            {meta.blurb}
-          </Motion.p>
-        </AnimatePresence>
+    <div className="relative min-h-[calc(100dvh-3.5rem)] px-4 pt-6 pb-16 sm:pt-10">
+      <div className="mx-auto w-full max-w-5xl">
+        <header className="mb-6">
+          <h1 className="text-3xl sm:text-4xl font-heading font-bold text-white tracking-tight">New listing</h1>
+          <p className="mt-1 text-sm sm:text-base text-gray-400">{meta.blurb}</p>
+          {/* One progress bar, the same as the app. Finished steps stay clickable so a
+              correction does not mean walking forward through the whole form again. */}
+          <nav aria-label="Progress" className="mt-5">
+            <ol className="grid grid-cols-3 gap-2">
+              {[1, 2, 3].map((n) => {
+                const done = step > n;
+                const active = step === n;
+                return (
+                  <li key={n}>
+                    <button type="button" onClick={() => done && goTo(n)} disabled={!done} aria-current={active ? 'step' : undefined}
+                      className={`w-full text-left ${done ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}>
+                      <span className={`block h-1.5 rounded-full ${done || active ? 'bg-[#CDFF00]' : 'bg-white/10'}`} />
+                      <span className={`mt-2 block text-xs sm:text-sm font-semibold ${active ? 'text-white' : done ? 'text-gray-300' : 'text-gray-500'}`}>
+                        {n}. {STEP_META[n].label}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </header>
 
         {step === 1 && (
-          <div className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#111] p-4 text-sm">
-            <Building2 className="h-5 w-5 shrink-0 text-[#CDFF00]" />
+          <div className="mb-5 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">
+            <Building2 className="h-5 w-5 shrink-0 text-violet-400" />
             <p className="text-gray-400">Building a shop with products or appointments? <Link to="/dashboard?tab=shop" className="font-semibold text-white underline underline-offset-4">Set up your shop</Link></p>
           </div>
         )}
 
-        {/* The same rail as sign-up: icon, label, and completed steps tappable so a
-            correction does not mean walking forward through the whole form again. Labels
-            hide below sm — three of them do not fit a phone beside the connectors. */}
-        <div className="flex items-center gap-2 mb-5 sm:mb-8">
-          {[1, 2, 3].map((n) => {
-            const done = step > n;
-            const active = step === n;
-            const Icon = STEP_META[n].icon;
-            return (
-              <div key={n} className="flex items-center gap-2 flex-1 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => done && goTo(n)}
-                  disabled={!done && !active}
-                  aria-current={active ? 'step' : undefined}
-                  className={`flex items-center gap-2 min-w-0 ${done ? 'cursor-pointer hover:opacity-80' : 'cursor-default'} ${
-                    !done && !active ? 'opacity-40' : ''
-                  }`}
-                >
-                  <span className="relative shrink-0">
-                    {/* A breathing ring behind the live step only — it's what makes "you are
-                        here" readable at a glance instead of just a colour difference. */}
-                    {active && (
-                      <Motion.span
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl bg-[#CDFF00]/40"
-                        animate={{ scale: [1, 1.5, 1], opacity: [0.5, 0, 0.5] }}
-                        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                      />
-                    )}
-                    <Motion.span
-                      initial={false}
-                      animate={{ scale: active ? 1.08 : 1, rotate: done ? [0, -12, 0] : 0 }}
-                      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
-                      className={`relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
-                        done
-                          ? 'bg-[#CDFF00] border-[#CDFF00] text-black'
-                          : active
-                            ? 'bg-[#CDFF00]/15 border-[#CDFF00]/50 text-[#CDFF00]'
-                            : 'bg-white/5 border-white/10 text-gray-500'
-                      }`}
-                    >
-                      <AnimatePresence mode="wait" initial={false}>
-                        {done ? (
-                          <Motion.span key="done" initial={{ scale: 0, rotate: -90 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }}>
-                            <CircleCheck className="w-4 h-4" strokeWidth={3} />
-                          </Motion.span>
-                        ) : (
-                          <Motion.span key="pending" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
-                            <Icon className="w-4 h-4" />
-                          </Motion.span>
-                        )}
-                      </AnimatePresence>
-                    </Motion.span>
-</span>
-                  <span className={`text-[11px] font-black tracking-widest truncate hidden sm:block ${
-                    active ? 'text-white' : 'text-gray-500'
-                  }`}>
-                    {STEP_META[n].label}
-</span>
-</button>
-                {n < 3 && (
-                  <div className="flex-1 h-0.5 rounded-full bg-white/10 overflow-hidden">
-                    <Motion.div
-                      initial={false}
-                      animate={{ scaleX: step > n ? 1 : 0 }}
-                      style={{ originX: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="h-full w-full bg-[#CDFF00]"
-                    />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="relative glass rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-white/5 overflow-hidden">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="relative rounded-3xl p-5 sm:p-8 border border-white/10 bg-[var(--surface-card,#111)] overflow-hidden">
           {needsPayouts && (
             <div role="alert" className="mb-6 p-4 rounded-xl bg-[#CDFF00]/10 border border-[#CDFF00]/30 text-sm flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex-1">
@@ -480,14 +389,14 @@ export default function CreateListing() {
                   maxLength={255}
                   value={form.title}
                   onChange={(e) => set('title', e.target.value)}
-                  className="w-full px-5 py-4 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-bold"
+                  className="w-full px-5 py-4 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-bold"
                   placeholder={LISTING_GUIDANCE[form.listingType]?.title || 'Give your product or service a clear name'}
                 />
               </div>
 
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <label htmlFor="listing-description" className="block text-xs font-black text-gray-500 tracking-widest">Description</label>
+                  <label htmlFor="listing-description" className="block text-sm font-semibold text-gray-200">Description</label>
                   <WriteDescriptionButton current={form.description} onWritten={(text) => set('description', text)}
                     details={{ title: form.title, category: LISTING_TYPES.find((t) => t.value === form.listingType)?.label, price: form.price, currency: form.currency, city: form.city }} />
                 </div>
@@ -496,7 +405,7 @@ export default function CreateListing() {
                   value={form.description}
                   onChange={(e) => set('description', e.target.value)}
                   rows={4}
-                  className="w-full px-5 py-4 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-medium resize-vertical"
+                  className="w-full px-5 py-4 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-medium resize-vertical"
                   placeholder="Describe your offer in detail..."
                 />
               </div>
@@ -519,7 +428,7 @@ export default function CreateListing() {
                   own and the buyer picks one; the listing headlines the cheapest. */}
               {isServiceType(form.listingType) && (
                 <div>
-                  <label className="block text-xs font-black text-gray-500 tracking-widest mb-1">Your services</label>
+                  <label className="block text-sm font-semibold text-gray-200 mb-1">Your services</label>
                   <p className="text-[11px] text-gray-500 mb-3">
                     Add each service with its price and how long it takes. Buyers choose one when they book.
                   </p>
@@ -538,7 +447,7 @@ export default function CreateListing() {
               <div className="grid grid-cols-3 gap-4">
                 <div className="col-span-2">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-black text-gray-500 tracking-widest">
+                    <label className="text-sm font-semibold text-gray-200">
                       {form.listingType === 'LUGGAGE' ? 'Price per kg *'
                         : form.listingType === 'RENTAL' ? 'Monthly rent *'
                         : hasMenu ? 'Starting price'
@@ -570,16 +479,16 @@ export default function CreateListing() {
                     // Set by the menu when there is one: the cheapest service is the price.
                     readOnly={hasMenu}
                     title={hasMenu ? 'Set from your cheapest service' : undefined}
-                    className={`w-full px-5 py-4 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-black text-xl ${hasMenu ? 'opacity-70 cursor-not-allowed' : ''}`}
+                    className={`w-full px-5 py-4 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-black text-xl ${hasMenu ? 'opacity-70 cursor-not-allowed' : ''}`}
                     placeholder="0.00"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-black text-gray-500 tracking-widest mb-2">Currency</label>
+                  <label className="block text-sm font-semibold text-gray-200 mb-2">Currency</label>
                   <select
                     value={form.currency}
                     onChange={(e) => set('currency', e.target.value)}
-                    className="w-full px-4 py-4 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] font-black outline-none transition-all"
+                    className="w-full px-4 py-4 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] font-black outline-none transition-all"
                   >
                     {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -645,7 +554,7 @@ export default function CreateListing() {
                   out in DMs once money has changed hands. The choice also decides which
                   tracking steps the seller is offered after the sale. */}
               <div>
-                <label className="block text-xs font-black text-gray-500 tracking-widest mb-3 flex items-center gap-2">
+                <label className="block text-sm font-semibold text-gray-200 mb-3 flex items-center gap-2">
                   <Forklift className="w-3.5 h-3.5" /> How do you deliver this? *
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -692,7 +601,7 @@ export default function CreateListing() {
                       min="0"
                       value={form.shippingPrice}
                       onChange={(e) => set('shippingPrice', e.target.value)}
-                      className="w-full px-5 py-3.5 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-black"
+                      className="w-full px-5 py-3.5 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-black"
                       placeholder="0.00 — leave at 0 for free delivery"
                     />
                     {/* Says plainly what the buyer will be charged, so nobody discovers the
@@ -712,7 +621,7 @@ export default function CreateListing() {
               {/* City picker rather than free text: browse filters everything by Polish city,
                   so a typo'd or blank city quietly drops the listing out of every city view. */}
               <div>
-                <label className="block text-xs font-black text-gray-500 tracking-widest mb-2">
+                <label className="block text-sm font-semibold text-gray-200 mb-2">
                   {form.listingType === 'LUGGAGE' ? 'Collection city (or cities)' : 'City / Location'}
                 </label>
                 <div className="flex flex-wrap gap-2 mb-3">
@@ -724,7 +633,7 @@ export default function CreateListing() {
                       className={`px-3.5 py-2 rounded-xl text-[10px] font-black tracking-widest transition-all active:scale-95 ${
                         form.city === c
                           ? 'bg-[#CDFF00] text-black'
-                          : 'bg-black border border-white/10 text-gray-400 hover:text-white hover:border-white/30'
+                          : 'bg-white/[0.03] border border-white/15 text-gray-400 hover:text-white hover:border-white/30'
                       }`}
                     >
                       {c}
@@ -736,7 +645,7 @@ export default function CreateListing() {
                   list="polish-cities"
                   value={form.city}
                   onChange={(e) => set('city', e.target.value)}
-                  className="w-full px-5 py-4 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-bold"
+                  className="w-full px-5 py-4 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all font-bold"
                   placeholder={form.listingType === 'LUGGAGE'
                     ? 'e.g. Warszawa, Kraków — separate more than one with a comma'
                     : 'Pick or type a city, e.g. Warszawa'}
@@ -779,7 +688,7 @@ export default function CreateListing() {
                       type="datetime-local"
                       value={form.eventStartsAt}
                       onChange={(e) => set('eventStartsAt', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                     />
                   </div>
                   <div>
@@ -788,7 +697,7 @@ export default function CreateListing() {
                       type="text"
                       value={form.eventVenue}
                       onChange={(e) => set('eventVenue', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       placeholder="e.g. Klub Hybrydy, ul. Złota 7/9"
                     />
                   </div>
@@ -805,7 +714,7 @@ export default function CreateListing() {
                       step="1"
                       value={form.eventCapacity}
                       onChange={(e) => set('eventCapacity', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       placeholder="Leave blank for no limit"
                     />
                     <p className="mt-1.5 text-[10px] text-gray-500 leading-relaxed">
@@ -826,7 +735,7 @@ export default function CreateListing() {
                         type="datetime-local"
                         value={form.salesOpenAt}
                         onChange={(e) => set('salesOpenAt', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                        className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       />
                     </div>
                     <div>
@@ -837,7 +746,7 @@ export default function CreateListing() {
                         type="datetime-local"
                         value={form.salesCloseAt}
                         onChange={(e) => set('salesCloseAt', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                        className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       />
                     </div>
                   </div>
@@ -865,7 +774,7 @@ export default function CreateListing() {
                       type="text"
                       value={form.destinationCity}
                       onChange={(e) => set('destinationCity', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       placeholder="e.g. Lagos, Nigeria"
                     />
                   </div>
@@ -879,7 +788,7 @@ export default function CreateListing() {
                       step="1"
                       value={form.luggageCapacityKg}
                       onChange={(e) => set('luggageCapacityKg', e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                       placeholder="e.g. 46 for two 23kg bags"
                     />
                     <p className="mt-1.5 text-[10px] text-gray-500 leading-relaxed">
@@ -909,7 +818,7 @@ export default function CreateListing() {
                         type="number" min="0" step="0.01"
                         value={form.depositAmount}
                         onChange={(e) => set('depositAmount', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                        className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                         placeholder="0.00"
                       />
                     </div>
@@ -919,7 +828,7 @@ export default function CreateListing() {
                         type="number" min="0" step="0.01"
                         value={form.agentFeeAmount}
                         onChange={(e) => set('agentFeeAmount', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                        className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                         placeholder="0.00"
                       />
                     </div>
@@ -929,7 +838,7 @@ export default function CreateListing() {
                         type="number" min="0" step="0.01"
                         value={form.billsAmount}
                         onChange={(e) => set('billsAmount', e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
+                        className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white focus:border-[#CDFF00] outline-none transition-all font-bold"
                         placeholder="0.00"
                       />
                     </div>
@@ -984,7 +893,7 @@ export default function CreateListing() {
                   the listing, because it is part of what they are selling — not an
                   afterthought to chase in DMs once someone has already paid. */}
               <div>
-                <label className="block text-xs font-black text-gray-500 tracking-widest mb-2 flex items-center gap-2">
+                <label className="block text-sm font-semibold text-gray-200 mb-2 flex items-center gap-2">
                   <ClipboardCheck className="w-3.5 h-3.5" /> What you need from the buyer
                 </label>
                 <textarea
@@ -992,7 +901,7 @@ export default function CreateListing() {
                   value={form.checkoutFields}
                   onChange={(e) => set('checkoutFields', e.target.value)}
                   placeholder={['One per line, e.g.', 'Your shoe size', 'Name to print on the cake', 'Gate code for delivery'].join('\n')}
-                  className="w-full px-4 py-3 rounded-xl bg-black border border-white/10 text-white placeholder-gray-600 focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all text-sm resize-none"
+                  className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white placeholder-gray-600 focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all text-sm resize-none"
                 />
                 <p className="mt-1.5 text-[10px] text-gray-500 leading-relaxed">
                   Each line becomes a question the buyer must answer before they can pay, and
@@ -1003,7 +912,7 @@ export default function CreateListing() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-black text-gray-500 tracking-widest">
+                  <label className="text-sm font-semibold text-gray-200">
                     Photos & video
                   </label>
                   <span className={`text-[10px] font-black tracking-widest ${
@@ -1097,7 +1006,7 @@ export default function CreateListing() {
               </div>
 
               {/* Summary */}
-              <div className="p-6 rounded-xl bg-black border border-white/10 space-y-3">
+              <div className="p-6 rounded-xl bg-white/[0.03] border border-white/15 space-y-3">
                 <h3 className="text-xs font-black text-[#CDFF00] tracking-widest mb-4">Summary</h3>
                 <div className="flex justify-between items-center text-sm">
                   <span className="text-gray-500 font-bold tracking-widest text-[10px]">Category</span>
@@ -1166,7 +1075,7 @@ export default function CreateListing() {
               <button
                 onClick={() => goTo(step - 1)}
                 disabled={loading}
-                className="flex-1 min-h-10 py-2.5 rounded-xl glass bg-black/40 border border-white/10 text-white text-xs font-bold tracking-widest hover:bg-white/5 transition-all flex items-center justify-center gap-2 outline-none disabled:opacity-50"
+                className="min-h-12 px-6 rounded-full border border-white/15 text-white text-sm font-semibold hover:bg-white/5 transition-all flex items-center justify-center gap-2 outline-none disabled:opacity-50"
               >
                 <MoveLeft className="w-4 h-4" /> Back
 </button>
@@ -1175,13 +1084,13 @@ export default function CreateListing() {
               whileTap={meta.canAdvance && !loading ? { scale: 0.97 } : {}}
               onClick={() => (isLast ? handleSubmit() : goTo(step + 1))}
               disabled={loading || !meta.canAdvance}
-              className={`${step > 1 ? 'flex-[2]' : 'w-full'} min-h-10 py-2.5 rounded-xl bg-[#CDFF00] text-black text-xs font-black tracking-widest hover:bg-[#E0FF4D] shadow-md hover:shadow-[#CDFF00]/20 transition-all flex items-center justify-center gap-2 outline-none disabled:opacity-50 disabled:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed`}
+              className="flex-1 min-h-12 rounded-full bg-[#CDFF00] text-black text-sm font-bold hover:brightness-105 transition-all flex items-center justify-center gap-2 outline-none disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading
                 ? <><span className="w-4 h-4 border-2 border-black/25 border-t-black rounded-full animate-spin" /> Publishing…</>
                 : isLast
-                  ? 'Publish Listing'
-                  : <>Next</>}
+                  ? 'Publish listing'
+                  : <>Continue <MoveRight className="w-4 h-4" /></>}
             </Motion.button>
           </div>
 
@@ -1243,7 +1152,9 @@ export default function CreateListing() {
           )}
           </AnimatePresence>
         </div>
-      </Motion.div>
+        <ListingPreview form={form} images={images} />
+        </div>
+      </div>
       {cropIndex !== null && images[cropIndex] && (
         <ImageCropper
           file={images[cropIndex]}
@@ -1311,5 +1222,35 @@ function MediaThumb({ file, isLead, onRemove, onCrop, onMakeCover }) {
         <CircleX className="w-3 h-3" />
 </button>
     </Motion.div>
+  );
+}
+
+/**
+ * How the listing will look, updated as the seller types: cover photo, price, title, where,
+ * and the start of the description. Beside the form on wide screens, hidden on phones where
+ * step 3 already shows a summary.
+ */
+function ListingPreview({ form, images }) {
+  const type = LISTING_TYPES.find((t) => t.value === form.listingType);
+  const cover = images.find((f) => !f.type || f.type.startsWith('image/'));
+  const price = form.price === '' ? null : Number(form.price) === 0 ? 'Free' : formatPrice(Number(form.price), form.currency);
+  return (
+    <aside aria-label="Listing preview" className="hidden lg:block lg:sticky lg:top-24">
+      <p className="mb-2 text-sm font-semibold text-gray-300">Preview</p>
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--surface-card,#111)]">
+        <div className="aspect-[4/5] bg-white/[0.04] flex items-center justify-center">
+          {cover
+            ? <UploadPreview file={cover} alt="Cover photo" className="h-full w-full object-cover" />
+            : <span className="text-sm text-gray-500 px-6 text-center">Your cover photo shows here</span>}
+        </div>
+        <div className="space-y-2 p-4">
+          <p className="truncate text-xs text-gray-500">{[type?.label, form.city].filter(Boolean).join(' · ') || 'Category · City'}</p>
+          <p className="line-clamp-1 text-sm font-semibold text-white">{form.title || 'Your listing title'}</p>
+          <p className="line-clamp-2 min-h-8 text-xs leading-4 text-gray-400">{form.description}</p>
+          {price && <span className="inline-block rounded-lg bg-[#CDFF00] px-2 py-0.5 text-base font-black text-black">{price}</span>}
+        </div>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-gray-500">This is how buyers see it in Explore. Buyers pay a small protection fee on top at checkout.</p>
+    </aside>
   );
 }
