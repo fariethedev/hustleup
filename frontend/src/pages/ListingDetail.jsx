@@ -138,6 +138,23 @@ export default function ListingDetail() {
     setTimeout(() => setAddedToCart(false), 2000);
   };
 
+  /**
+   * Opens a chat with the seller about this listing. The Booking is not created until the
+   * buyer names a price in the chat's offer strip (submitOffer in DirectMessages.jsx); this
+   * hands that strip the listing to negotiate over. Restored: it went missing with the
+   * appointment booking change, leaving "Negotiable" listings with no way to negotiate.
+   */
+  const handleNegotiate = () => {
+    if (!listing) return;
+    if (!currentUser) { navigate('/login'); return; }
+    navigate(`/dm/${listing.sellerId}`, {
+      state: {
+        listing: { id: listing.id, title: listing.title, price: listing.price, currency: listing.currency, mediaUrls: listing.mediaUrls },
+        prefillMessage: `Hi! I'm interested in "${listing.title}" (${formatPrice(listing.price, listing.currency)}). Can we negotiate?`,
+      },
+    });
+  };
+
   const handleBookSlot = async () => {
     if (!selectedSlotId) return;
     setSlotBooking(true);
@@ -784,6 +801,14 @@ export default function ListingDetail() {
                       )}
                       Request{chosenService ? ` ${chosenService.name}` : ' appointment'} — {formatPrice(servicePrice, listing.currency)}
                     </button>
+                    {listing.negotiable && listing.status === 'ACTIVE' && (
+                      <button
+                        onClick={handleNegotiate}
+                        className="w-full py-2.5 rounded-xl border border-violet-400/50 text-violet-300 font-black text-[11px] tracking-[0.2em] flex items-center justify-center gap-2 hover:bg-violet-500/10 transition-all"
+                      >
+                        <BadgeDollarSign className="w-4 h-4" /> Negotiate via DM
+                      </button>
+                    )}
                     <p className="text-[10px] text-gray-500 text-center leading-relaxed">
                       {payMethod === 'CASH' ? 'The seller confirms the time; you pay them in cash at the appointment.'
                         : payMethod === 'AFTER' ? 'The seller confirms the time; you pay in the app after the appointment.'
@@ -1017,6 +1042,14 @@ export default function ListingDetail() {
                     </button>
 
                     {/* Negotiate (only for negotiable listings) */}
+                    {listing.negotiable && listing.status === 'ACTIVE' && (
+                      <button
+                        onClick={handleNegotiate}
+                        className="w-full py-2.5 rounded-xl border border-violet-400/50 text-violet-300 font-black text-[11px] tracking-[0.2em] flex items-center justify-center gap-2 hover:bg-violet-500/10 transition-all"
+                      >
+                        <BadgeDollarSign className="w-4 h-4" /> Negotiate via DM
+                      </button>
+                    )}
 
                     {/* Offers do not reserve a listing; the seller must accept the trade. */}
                     {listing.status === 'ACTIVE' && (

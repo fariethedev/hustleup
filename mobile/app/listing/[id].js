@@ -296,6 +296,14 @@ export default function Listing() {
         {event && !!data.tickets?.length && <TouchableOpacity onPress={() => router.push('/tickets')} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: colors.purpleSoft }}><Feather name="credit-card" size={18} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800', flex: 1 }}>You have {data.tickets.length} ticket(s) · open wallet</Text></TouchableOpacity>}
         {data.ticketError && <Notice message="Could not check your existing tickets." onRetry={reload} />}
 
+        {/* Negotiable listings: the offer sheet below creates the offer and posts it as a card in
+            the chat with the seller, who accepts or counters. Its trigger had gone missing. */}
+        {!own && !unavailable && !event && !rental && !luggage && !!listing.negotiable && Number(listing.price) > 0 && <TouchableOpacity accessibilityRole="button"
+          onPress={() => (user ? setOfferOpen(true) : router.push('/login'))}
+          style={{ height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+          <Feather name="tag" size={15} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800' }}>Make an offer</Text>
+        </TouchableOpacity>}
+
         {!own && !unavailable && !event && !rental && !!listing.swapEnabled && <TouchableOpacity onPress={() => (user ? setSwapOpen(true) : router.push('/login'))} style={{ height: 48, borderRadius: 24, borderWidth: 1, borderColor: colors.purple, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Feather name="repeat" size={15} color={colors.purple} /><Text style={{ color: colors.purple, fontWeight: '800' }}>Offer a swap</Text></TouchableOpacity>}
 
         {own && <View style={{ padding: 14, borderRadius: 16, backgroundColor: colors.soft, gap: 10 }}><Text style={{ color: colors.text, fontWeight: '600' }}>This is your {event ? 'event' : 'listing'}.</Text>{event && <Button onPress={() => router.push('/events/' + listing.id + '/door')}>Guest list & scanner</Button>}</View>}
