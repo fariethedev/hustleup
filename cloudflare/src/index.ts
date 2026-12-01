@@ -304,6 +304,9 @@ abstract class SpringService extends DurableObject<Env> {
     env.SPRING_DATASOURCE_HIKARI_MAX_LIFETIME = "280000";
     env.SPRING_DATASOURCE_HIKARI_KEEPALIVE_TIME = "60000";
     env.SPRING_DATASOURCE_HIKARI_LEAK_DETECTION_THRESHOLD = "60000";
+    // Fail a request after 10s waiting for a connection instead of 30s, so a busy moment
+    // clears quickly rather than queueing hundreds of requests behind three connections.
+    env.SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT = "10000";
     env.FRONTEND_URL = this.env.FRONTEND_URL;
     // Containers have no persistent disk: uploads must go to S3/R2. This only gives the
     // local-disk fallback somewhere harmless to point.

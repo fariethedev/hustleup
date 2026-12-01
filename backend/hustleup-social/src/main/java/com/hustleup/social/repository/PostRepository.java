@@ -69,6 +69,11 @@ public interface PostRepository extends JpaRepository<Post, String> {
      */
     List<Post> findAllByOrderByCreatedAtDesc();
 
+    /** The main feed's newest 200: loading every post ever made on each request does not scale. */
+    List<Post> findTop200ByOrderByCreatedAtDesc();
+    List<Post> findTop200ByOrderByLikesCountDescCreatedAtDesc();
+    List<Post> findTop200ByOrderByCommentsCountDescCreatedAtDesc();
+
     /**
      * Returns all posts by a specific author, ordered by creation date.
      *

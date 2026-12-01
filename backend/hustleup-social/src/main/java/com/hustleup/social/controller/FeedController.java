@@ -235,9 +235,11 @@ public class FeedController {
         // ── Standard sorts ────────────────────────────────────────────────────
         // Java 14+ switch expression — cleaner than if/else chains.
         List<Post> posts = switch (sort) {
-            case "trending" -> postRepository.findAllByOrderByLikesCountDescCreatedAtDesc();
-            case "popular"  -> postRepository.findAllByOrderByCommentsCountDescCreatedAtDesc();
-            default         -> postRepository.findAllByOrderByCreatedAtDesc(); // "latest"
+            // Capped at the newest 200: the apps page through the feed locally, and loading
+            // (and decorating) every post ever made on each request grows without limit.
+            case "trending" -> postRepository.findTop200ByOrderByLikesCountDescCreatedAtDesc();
+            case "popular"  -> postRepository.findTop200ByOrderByCommentsCountDescCreatedAtDesc();
+            default         -> postRepository.findTop200ByOrderByCreatedAtDesc(); // "latest"
         };
 
         return ResponseEntity.ok(decorate(posts));
