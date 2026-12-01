@@ -37,7 +37,12 @@ export function ListingCard({ item, onOpen, style }) {
       <View style={{ position: 'absolute', top: 9, left: 9, backgroundColor: '#000B', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12 }}><Copy style={{ color: '#FFF', fontSize: 12 }}>{item.listingType === 'EVENT' && item.eventStartsAt ? new Date(item.eventStartsAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : categoryLabel(item.listingType)}</Copy></View>
     </Pressable>
     <View style={{ padding: 10, gap: 7, flex: 1 }}>
-      <Pressable onPress={() => onOpen(item)}><Copy numberOfLines={2} style={{ minHeight: 40, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 }}>{item.title}</Copy></Pressable>
+      {/* The name gets one line and the description two beneath it, in the space the name used
+          to reserve. The height is kept without a description so cards in a row line up. */}
+      <Pressable onPress={() => onOpen(item)} style={{ gap: 2 }}>
+        <Copy numberOfLines={1} style={{ fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 }}>{item.title}</Copy>
+        <Copy muted numberOfLines={2} style={{ minHeight: 32, fontSize: 12, lineHeight: 16 }}>{String(item.description || '').replace(/\s+/g, ' ').trim()}</Copy>
+      </Pressable>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5 }}>
         <Copy heading style={{ flexShrink: 1, color: c.text, fontSize: 16, lineHeight: 21 }}>{money(item.price, item.currency)}{item.listingType === 'LUGGAGE' ? ' / kg' : item.listingType === 'RENTAL' ? ' / mo' : ''}</Copy>
         {own && <Copy muted style={{ fontSize: 12 }}>Your listing</Copy>}
