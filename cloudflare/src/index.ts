@@ -206,6 +206,17 @@ export default {
 
 // ── Containers ─────────────────────────────────────────────────────────────────────────
 
+/**
+ * Adds driver time limits to the JDBC URL unless it already sets them. MySQL Connector/J waits
+ * forever by default, so a connection the network drops hangs its request for good; with these
+ * it fails fast and the pool replaces it. 120s for a query leaves room for startup migrations.
+ */
+function withDbTimeouts(url: string): string {
+  const extra = ["connectTimeout=10000", "socketTimeout=120000"].filter((p) => !url.includes(p.split("=")[0] + "="));
+  if (!extra.length) return url;
+  return url + (url.includes("?") ? "&" : "?") + extra.join("&");
+}
+
 /** Passed to every service when set (blank values are skipped so app defaults apply). */
 const SHARED_KEYS = [
   "JWT_SECRET", "SENTRY_DSN", "SENTRY_ENV", "EMAIL_FROM", "RESEND_API_KEY",
@@ -275,7 +286,7 @@ abstract class SpringService extends DurableObject<Env> {
     }
     // Spring relaxed binding: these override spring.datasource.* in application.yml.
     const dbUrl = this.env.DB_URL, dbUser = this.env.DB_USERNAME, dbPassword = this.env.DB_PASSWORD;
-    if (typeof dbUrl === "string") env.SPRING_DATASOURCE_URL = dbUrl;
+    if (typeof dbUrl === "string") env.SPRING_DATASOURCE_URL = withDbTimeouts(dbUrl);
     if (typeof dbUser === "string") env.SPRING_DATASOURCE_USERNAME = dbUser;
     if (typeof dbPassword === "string") {
       env.SPRING_DATASOURCE_PASSWORD = dbPassword;
@@ -285,6 +296,14 @@ abstract class SpringService extends DurableObject<Env> {
     // (50 across five) exhausts it. Three each leaves headroom for migrations and admin.
     env.SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE = "3";
     env.SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE = "1";
+    // With only three connections, three that hang take a service down: the social service
+    // sat with 3 active, 0 idle and 153 requests queued, every stories/feed call failing after
+    // 30s. Connections the network drops silently must die and be replaced instead: retire
+    // each before the path's idle cut-off, ping idle ones, and log any held for a minute so a
+    // genuine leak names the code that took it.
+    env.SPRING_DATASOURCE_HIKARI_MAX_LIFETIME = "280000";
+    env.SPRING_DATASOURCE_HIKARI_KEEPALIVE_TIME = "60000";
+    env.SPRING_DATASOURCE_HIKARI_LEAK_DETECTION_THRESHOLD = "60000";
     env.FRONTEND_URL = this.env.FRONTEND_URL;
     // Containers have no persistent disk: uploads must go to S3/R2. This only gives the
     // local-disk fallback somewhere harmless to point.
