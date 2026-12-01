@@ -8,7 +8,7 @@ import { notificationsApi } from '../../api/client';
 import { notificationTarget, typeOf } from '../../utils/notificationRoutes';
 import { usePalette } from '../../theme/ThemeProvider';
 
-const POLL_MS = 10000;
+const POLL_MS = 20000; // push notifications cover the urgent cases
 const SHOW_MS = 4500;
 
 /**
@@ -89,7 +89,7 @@ export default function NotificationToaster() {
       } catch { /* a missed poll just waits for the next one */ }
     };
     poll();
-    const interval = setInterval(poll, POLL_MS);
+    const interval = setInterval(() => { if (AppState.currentState === 'active') poll(); }, POLL_MS);
     return () => { alive = false; clearInterval(interval); clearTimeout(timer.current); };
   }, [authenticated]); // eslint-disable-line react-hooks/exhaustive-deps
 

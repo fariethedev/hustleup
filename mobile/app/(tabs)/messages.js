@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
+import { AppState,
   ActivityIndicator,
   Alert,
   Animated,
@@ -314,8 +314,10 @@ function ConversationView({ partner, me, prefsApi, onClose, onChanged }) {
   useEffect(() => {
     load(); loadPresence();
     blocksApi.list().then(r => setBlocked((r.data || []).some(u => String(u.id) === String(partner.id)))).catch(() => {});
-    const a = setInterval(load, POLL_MS);
-    const b = setInterval(loadPresence, POLL_MS + 1000);
+    // Only while the app is on screen; "online" status changes slowly, so it is checked less.
+    const active = () => AppState.currentState === 'active';
+    const a = setInterval(() => { if (active()) load(); }, POLL_MS);
+    const b = setInterval(() => { if (active()) loadPresence(); }, 15000);
     return () => { clearInterval(a); clearInterval(b); };
   }, [load, loadPresence, partner.id]);
 
@@ -932,8 +934,10 @@ export default function MessagesScreen() {
     load();
     directMessagesApi.heartbeat().catch(() => {});
     storiesApi.getAll().then(r => setStatusAuthors(new Set((r.data || []).filter(s => !s.viewedByCurrentUser).map(s => String(s.authorId))))).catch(() => {});
-    const list = setInterval(load, 5000);
-    const beat = setInterval(() => directMessagesApi.heartbeat().catch(() => {}), 45000);
+    // Paused while the app is in the background; the list refreshes on return anyway.
+    const active = () => AppState.currentState === 'active';
+    const list = setInterval(() => { if (active()) load(); }, 10000);
+    const beat = setInterval(() => { if (active()) directMessagesApi.heartbeat().catch(() => {}); }, 45000);
     return () => { clearInterval(list); clearInterval(beat); };
   }, [load]));
 

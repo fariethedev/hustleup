@@ -349,7 +349,8 @@ export default function DirectMessages() {
   useEffect(() => {
     if (!isAuthenticated) { navigate('/login'); return; }
     loadPartners();
-    const partnerInterval = setInterval(loadPartners, 8000);
+    // Paused while the tab is hidden; slower than the open chat, which is what people watch.
+    const partnerInterval = setInterval(() => { if (!document.hidden) loadPartners(); }, 15000);
     return () => clearInterval(partnerInterval);
   }, [isAuthenticated, navigate]);
 
@@ -384,7 +385,7 @@ export default function DirectMessages() {
       // open re-marked every notification read every five seconds, and the bell
       // could never accumulate a count while you were reading messages.
       notificationsApi.markAllRead().catch(() => {});
-      const interval = setInterval(() => loadMessages(activePartner), 5000);
+      const interval = setInterval(() => { if (!document.hidden) loadMessages(activePartner); }, 5000);
       return () => clearInterval(interval);
     }
   }, [activePartner]);

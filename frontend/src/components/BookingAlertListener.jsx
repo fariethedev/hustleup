@@ -8,7 +8,7 @@ import { shortNotification } from '../utils/notificationText';
 import { HeartHandshake, CircleCheck, CircleX, Signature, Loader } from 'lucide-react';
 
 const ACTIONABLE_TYPES = ['BOOKING_REQUEST', 'BOOKING_COUNTER'];
-const POLL_MS = 8000; // matches the DM partner-list poll interval elsewhere in the app
+const POLL_MS = 20000; // new requests also arrive as notifications; no need to ask more often
 
 /**
  * Global real-time-ish popup for booking negotiation. Polls for unread
@@ -85,7 +85,8 @@ export default function BookingAlertListener() {
     };
 
     poll();
-    const interval = setInterval(poll, POLL_MS);
+    // Skipped while the tab is hidden: nobody is there to see the alert.
+    const interval = setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
     return () => clearInterval(interval);
   }, [isAuthenticated, showToast]);
 

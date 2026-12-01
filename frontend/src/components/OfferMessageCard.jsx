@@ -19,7 +19,7 @@ export default function OfferMessageCard({ bookingId }) {
       try { const { data } = await bookingsApi.getById(bookingId); if (active && !pending.current) { setBooking(current => current && (current.version ?? 0) > (data.version ?? 0) ? current : data); setError(''); } }
       catch { if (active) setError('Could not refresh this offer. Retry before responding.'); }
     };
-    load(); const timer = setInterval(load, 6000);
+    load(); const timer = setInterval(() => { if (!document.hidden) load(); }, 15000);
     return () => { active = false; clearInterval(timer); };
   }, [bookingId, retry]);
   const act = async action => {

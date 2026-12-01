@@ -77,7 +77,7 @@ function StoryFrame({ story, index, count, onNext, onPrevious, onClose, onAddSto
       try { const { data } = await storiesApi.comments(story.id); if (active) { setComments(Array.isArray(data) ? data : []); setCommentsError(''); } }
       catch { if (active) setCommentsError('Comments could not load. Retrying shortly.'); }
     };
-    load(); const timer = setInterval(load, 12000);
+    load(); const timer = setInterval(() => { if (AppState.currentState === 'active') load(); }, 20000);
     return () => { active = false; clearInterval(timer); };
   }, [story.id, user]);
   useEffect(() => {
