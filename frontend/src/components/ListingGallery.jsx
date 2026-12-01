@@ -129,26 +129,14 @@ export default function ListingGallery({ media = [], title = '', typeLabel }) {
                     className="w-full h-full object-contain bg-black"
                   />
                 ) : (
-                  <>
-                    {/* A blurred, over-scaled copy of the same photo fills the space that
-                        object-contain leaves. Letterboxing a portrait shot against flat black
-                        reads as a broken image; against its own colours it reads as framing. */}
-                    <SmartImage
-                      src={url}
-                      alt=""
-                      aria-hidden="true"
-                      className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-40"
-                    />
-                    {/* object-contain, not object-cover: the whole photo is shown. Cropping to
-                        fill cut the top and bottom off anything portrait — which is most phone
-                        photographs — and on a marketplace the part cropped away is routinely
-                        the part the buyer needed to see. */}
-                    <SmartImage
-                      src={url}
-                      alt={i === 0 ? title : `${title} — item ${i + 1}`}
-                      className="relative w-full h-full object-contain"
-                    />
-                  </>
+                  // Fills the frame edge to edge (object-cover): no bars at the sides or top
+                  // and bottom. The photo is scaled up and centred, so a very tall or wide
+                  // shot loses a little at its edges rather than leaving empty space.
+                  <SmartImage
+                    src={url}
+                    alt={i === 0 ? title : `${title} — item ${i + 1}`}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                 )}
 
                 {/* The gradient scrim would swallow clicks on the video's controls, so it's
