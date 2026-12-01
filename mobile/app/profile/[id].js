@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { Feather } from '../../src/components/native/Icon';
@@ -15,6 +16,7 @@ import { mediaUrl } from '../../src/utils/media';
 
 export default function UserProfileScreen() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams();
   const router = useRouter(), colors = usePalette();
   const me = useSelector(selectUser);
@@ -94,17 +96,19 @@ export default function UserProfileScreen() {
 
   const meta = [profile?.username ? `@${profile.username}` : null, profile?.city].filter(Boolean).join(' · ');
   const divider = <View style={{ height: 1, backgroundColor: colors.line }} />;
-  const coverH = Math.round(width * 0.62);
+  // The cover runs up under the status bar, so the top inset is added to its height.
+  const coverH = Math.round(width * 0.62) + insets.top;
 
-  return <Screen back showHeader={false}>
-    {loading ? <View style={{ paddingTop: 60 }}><Notice loading message="Loading profile…" /></View> : <>
-      {!profile && <View style={{ paddingTop: 50, gap: 12 }}><BackButton /><Notice message={error || 'This profile is unavailable.'} onRetry={load} /></View>}
+  return <Screen back showHeader={false} fullBleed>
+    {profile && <StatusBar style="light" />}
+    {loading ? <View style={{ paddingTop: 60 + insets.top }}><Notice loading message="Loading profile…" /></View> : <>
+      {!profile && <View style={{ paddingTop: 50 + insets.top, gap: 12 }}><BackButton /><Notice message={error || 'This profile is unavailable.'} onRetry={load} /></View>}
       {profile && <>
         {/* Cover leads, like a listing's photos. */}
         <View style={{ marginHorizontal: -20, marginTop: -20, height: coverH, backgroundColor: colors.purpleSoft }}>
           {profile.shopBannerUrl ? <Image source={{ uri: mediaUrl(profile.shopBannerUrl) }} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
             : <LinearGradient colors={[colors.purple, '#4C1D95']} style={{ flex: 1 }} />}
-          <View style={{ position: 'absolute', top: 12, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ position: 'absolute', top: insets.top + 8, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
             <BackButton overlay />
             <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share profile" style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
               <Feather name="share-2" size={18} color="#FFF" />

@@ -68,9 +68,10 @@ export function Header({ back, title }) {
     <Copy heading numberOfLines={1} style={{ flex: 1, fontSize: 18 }} accessibilityRole="header">{title}</Copy>
   </View>;
 }
-export function Screen({ children, back, title, scroll = true, refreshControl, showHeader = true }) {
+/** fullBleed: content may run under the status bar (a cover image); the screen handles the inset itself. */
+export function Screen({ children, back, title, scroll = true, refreshControl, showHeader = true, fullBleed = false }) {
   const c = usePalette();
-  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}><Dots />{showHeader && <Header back={back} title={title} />}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" refreshControl={refreshControl} contentContainerStyle={k.content}>{children}</ScrollView> : children}{back && <FloatingNav />}</SafeAreaView>;
+  return <SafeAreaView edges={fullBleed ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: c.bg }}><Dots />{showHeader && <Header back={back} title={title} />}{scroll ? <ScrollView keyboardShouldPersistTaps="handled" refreshControl={refreshControl} contentContainerStyle={k.content}>{children}</ScrollView> : children}{back && <FloatingNav />}</SafeAreaView>;
 }
 export function Button({ children, onPress, icon, secondary, purple, disabled, busy, style }) {
   const c = usePalette();
