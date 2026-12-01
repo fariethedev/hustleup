@@ -77,7 +77,6 @@ import com.hustleup.social.service.PostMediaService;
 import com.hustleup.common.subscription.PremiumAccess;
 
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 
 // @RestController = @Controller + @ResponseBody; every method return value is serialised
 // to JSON automatically — no need to annotate each method with @ResponseBody.
@@ -201,10 +200,7 @@ public class FeedController {
      *       falls back to trending if the user is anonymous</li>
      * </ul>
      *
-     * <p>The three non-personalised sorts are cached in Redis (cache name: {@code "feed"}).
-     * The cache key is the sort value so "latest", "trending", and "popular" each get their
-     * own entry. The {@code condition} attribute excludes "recommended" from caching
-     * altogether since it is user-specific.
+     * <p>Not cached: every response includes the viewer's own liked and saved flags.
      *
      * <p>Each post in the response is converted to a {@link PostDto} which includes:
      * the refreshed media URLs, the author's avatar URL (bulk-loaded in one DB query to
@@ -214,11 +210,9 @@ public class FeedController {
      * @return 200 OK with a JSON array of {@link PostDto} objects
      */
     @GetMapping
-    // @Cacheable tells Spring to store the return value in the "feed" Redis cache.
-    // key = "#sort ?: 'latest'" means the cache key is the sort param (or "latest" if null).
-    // condition prevents caching when sort == "recommended" (personalised, not shareable).
-    // unless = "#result == null" prevents caching null responses (shouldn't happen, but defensive).
-    @Cacheable(value = "feed", key = "#sort ?: 'latest'", condition = "!#sort.equals('recommended')", unless = "#result == null")
+    // Not cached: each response carries the viewer's own liked/saved flags, and a cache keyed
+    // only by sort served whoever loaded it first to everyone. Capped at 200 posts with batched
+    // lookups, the feed is a fixed handful of queries anyway.
     public ResponseEntity<?> getFeed(@RequestParam(required = false, defaultValue = "latest") String sort) {
 
         // ── Personalised recommendation ───────────────────────────────────────
