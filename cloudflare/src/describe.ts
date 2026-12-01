@@ -9,7 +9,17 @@
  * seller to edit; nothing is saved or published by this endpoint.
  */
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+/**
+ * Tried in order. The first choice (llama-3.1-8b-instruct) was retired from Workers AI, which
+ * made every draft fail, so a retired or failing model now falls through to the next one.
+ */
+const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-4-scout-17b-16e-instruct"];
+
+/** Delivery codes the apps send, in words the model can use. */
+const DELIVERY: Record<string, string> = {
+  COURIER: "courier delivery", POST: "sent by post", PARCEL_LOCKER: "parcel locker delivery",
+  PICKUP: "collection in person", DIGITAL: "sent digitally", NONE: "",
+};
 const MAX_FIELD = 200;
 const MAX_NOTES = 400;
 
@@ -63,7 +73,7 @@ export async function describeListing(request: Request, env: DescribeEnv): Promi
     ["Category", clean(body.category)],
     ["Price", [clean(body.price, 20), clean(body.currency, 5)].filter(Boolean).join(" ")],
     ["Condition", clean(body.condition)],
-    ["Delivery", clean(body.delivery)],
+    ["Delivery", DELIVERY[clean(body.delivery).toUpperCase()] ?? clean(body.delivery)],
     ["City", clean(body.city)],
     ["Seller's notes", clean(body.notes, MAX_NOTES)],
   ].filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join("\n");
@@ -72,22 +82,26 @@ export async function describeListing(request: Request, env: DescribeEnv): Promi
     "You write short, honest listing descriptions for a local student marketplace.",
     `Write in ${polish ? "Polish" : "English"}.`,
     "2 to 4 sentences, under 90 words, plain text only: no headings, lists, emojis, hashtags or quotation marks.",
-    "Use only the facts given. Never invent brand names, sizes, specifications, guarantees or condition details.",
+    "Use only the facts given. Never invent brand names, sizes, specifications, guarantees, payment terms or condition details.",
     "Do not repeat the price. Mention delivery or collection and the city if given.",
     "Friendly and clear, like a trustworthy seller. Do not address the reader as 'dear'.",
   ].join(" ");
 
-  try {
-    const result = await env.AI.run(MODEL as Parameters<Ai["run"]>[0], {
-      messages: [{ role: "system", content: system }, { role: "user", content: `Listing details:\n${facts}` }],
-      max_tokens: 220,
-      temperature: 0.7,
-    } as never) as { response?: string };
-    const description = String(result?.response || "").replace(/^["'\s]+|["'\s]+$/g, "").trim().slice(0, 1200);
-    if (!description) throw new Error("empty");
-    return Response.json({ description }, { headers: { "Cache-Control": "no-store" } });
-  } catch (error) {
-    console.error("describe failed:", error);
-    return Response.json({ error: "Could not write a description right now. Please try again." }, { status: 502 });
+  const messages = [{ role: "system", content: system }, { role: "user", content: `Listing details:
+${facts}` }];
+  for (const model of MODELS) {
+    try {
+      const result = await env.AI.run(model as Parameters<Ai["run"]>[0], { messages, max_tokens: 220, temperature: 0.7 } as never) as
+        { response?: unknown; choices?: { message?: { content?: unknown } }[] };
+      const text = typeof result?.response === "string" ? result.response : result?.choices?.[0]?.message?.content;
+      const description = String(text || "")
+        .replace(/\*\*|__|#+\s*/g, "")          // stray markdown
+        .replace(/^["'\s]+|["'\s]+$/g, "")
+        .trim().slice(0, 1200);
+      if (description) return Response.json({ description }, { headers: { "Cache-Control": "no-store" } });
+    } catch (error) {
+      console.error(`describe: ${model} failed:`, error);
+    }
   }
+  return Response.json({ error: "Could not write a description right now. Please try again." }, { status: 502 });
 }
