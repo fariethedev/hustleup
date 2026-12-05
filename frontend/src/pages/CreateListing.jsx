@@ -5,10 +5,10 @@ import { useSelector } from 'react-redux';
 import { selectIsAuthenticated } from '../store/authSlice';
 import { listingsApi } from '../api/client';
 import { LISTING_TYPES, CURRENCIES, POLISH_CITIES, formatPrice } from '../utils/constants';
-import { SHIPPING_METHODS, defaultMethodFor, getMethod } from '../utils/shipping';
+import { SHIPPING_METHODS, defaultMethodFor, getMethod, detailSuggestionsFor, methodNeedsAddress } from '../utils/shipping';
 import { useSellerAccess } from '../hooks/useSellerAccess';
 import SellerUpgrade from '../components/SellerUpgrade';
-import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveLeft, MoveRight, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2 } from 'lucide-react';
+import { LockKeyhole, Images as ImageIcon, CircleCheck, CircleX, MoveLeft, MoveRight, CirclePlay, CalendarRange, Forklift, Grid2x2, PiggyBank, ClipboardCheck, PartyPopper, UploadCloud, Luggage, Building2, Plus } from 'lucide-react';
 import { isVideoUrl } from '../utils/media';
 import ImageCropper from '../components/ImageCropper';
 import UploadPreview from '../components/UploadPreview';
@@ -226,6 +226,15 @@ export default function CreateListing() {
   const shippingMeta = getMethod(form.shippingMethod);
   const hasMenu = isServiceType(form.listingType) && completeRows(serviceRows).length > 0;
   const chargesPostage = !!shippingMeta && !['PICKUP', 'DIGITAL', 'NONE'].includes(form.shippingMethod);
+
+  // The seller's checkout questions, one per line, exactly as checkout splits them.
+  const buyerPrompts = String(form.checkoutFields || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const togglePrompt = (prompt) => {
+    const next = buyerPrompts.includes(prompt)
+      ? buyerPrompts.filter((p) => p !== prompt)
+      : [...buyerPrompts, prompt];
+    set('checkoutFields', next.join('\n'));
+  };
 
   // Which way the next step should come in from. Sliding both directions the same way makes
   // going back feel like going forward, which is the one thing a stepped form has to keep
@@ -618,6 +627,58 @@ export default function CreateListing() {
                     </p>
                   </div>
                 )}
+
+                {/* What the seller needs back to fulfil. Asked right under the delivery choice
+                    because that choice decides what is missing: a locker order needs a locker
+                    code, a booking needs a time, a download needs an email. Each line becomes a
+                    required question at checkout, and the answers arrive with the order. */}
+                {form.shippingMethod && (
+                  <div className="mt-4 rounded-xl border border-white/10 bg-black/30 p-4">
+                    <label htmlFor="checkout-fields" className="block text-sm font-semibold text-gray-200 mb-1 flex items-center gap-2">
+                      <ClipboardCheck className="w-3.5 h-3.5" /> What do you need from the buyer?
+                    </label>
+                    <p className="text-[11px] text-gray-500 leading-relaxed mb-3">
+                      Checkout already asks for their name, email and phone
+                      {methodNeedsAddress(form.shippingMethod) ? ', plus a delivery address' : ''}.
+                      Add anything else you need to fulfil the order — the buyer has to answer
+                      before paying.
+                    </p>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {detailSuggestionsFor(form.shippingMethod).map((prompt) => {
+                        const active = buyerPrompts.includes(prompt);
+                        return (
+                          <button
+                            key={prompt}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => togglePrompt(prompt)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold border transition-colors ${
+                              active
+                                ? 'border-[#CDFF00] bg-[#CDFF00]/10 text-[#CDFF00]'
+                                : 'border-white/15 text-gray-400 hover:text-white hover:border-white/30'
+                            }`}
+                          >
+                            {active ? <CircleCheck className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                            {prompt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <textarea
+                      id="checkout-fields"
+                      rows={3}
+                      value={form.checkoutFields}
+                      onChange={(e) => set('checkoutFields', e.target.value)}
+                      placeholder={'Or write your own, one question per line'}
+                      className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white placeholder-gray-600 focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all text-sm resize-none"
+                    />
+                    <p className="mt-1.5 text-[10px] text-gray-500">
+                      {buyerPrompts.length === 0
+                        ? 'Nothing extra will be asked.'
+                        : `${buyerPrompts.length} question${buyerPrompts.length === 1 ? '' : 's'} at checkout.`}
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* City picker rather than free text: browse filters everything by Polish city,
@@ -890,27 +951,6 @@ export default function CreateListing() {
                   </div>
                 </div>
               )}
-
-              {/* What the seller needs back. Asked for here, at the point they are describing
-                  the listing, because it is part of what they are selling — not an
-                  afterthought to chase in DMs once someone has already paid. */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-200 mb-2 flex items-center gap-2">
-                  <ClipboardCheck className="w-3.5 h-3.5" /> What you need from the buyer
-                </label>
-                <textarea
-                  rows={3}
-                  value={form.checkoutFields}
-                  onChange={(e) => set('checkoutFields', e.target.value)}
-                  placeholder={['One per line, e.g.', 'Your shoe size', 'Name to print on the cake', 'Gate code for delivery'].join('\n')}
-                  className="w-full px-4 py-3 rounded-xl bg-white/[0.03] border border-white/15 text-white placeholder-gray-600 focus:border-[#CDFF00] focus:ring-1 focus:ring-[#CDFF00] outline-none transition-all text-sm resize-none"
-                />
-                <p className="mt-1.5 text-[10px] text-gray-500 leading-relaxed">
-                  Each line becomes a question the buyer must answer before they can pay, and
-                  the answers arrive with the order. Leave blank if you only need their name,
-                  email and phone — those are always collected.
-                </p>
-              </div>
 
               <div>
                 <div className="flex items-center justify-between mb-2">

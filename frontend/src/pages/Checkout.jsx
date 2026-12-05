@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from "framer-motion";
 import { useDispatch, useSelector } from 'react-redux';
-import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer, Minus, Plus, Trash2, X } from 'lucide-react';
+import { MoveLeft, ShieldPlus, ShoppingBasket, LockKeyhole, CircleUserRound, AtSign, PhoneCall, WalletCards, Timer, Minus, Plus, Trash2, X, Store } from 'lucide-react';
 import { selectCartItems, removeFromCart, updateQuantity, isStorefrontItem } from '../store/cartSlice';
 import { bookingsApi, stripeHostedUrl } from '../api/client';
 import { formatPrice } from '../utils/constants';
+import { methodNeedsAddress } from '../utils/shipping';
+import { sellerOf, groupBySeller, saveOrderSnapshot } from '../utils/orderSellers';
 import { buyerFee } from '../utils/buyerFee';
 import SmartImage from '../components/SmartImage';
 import { ApplePayMark, PayPalMark, VisaMark, MastercardMark } from '../components/PaymentBrands';
@@ -85,8 +87,11 @@ export default function Checkout() {
 
   // Only asked for when something in the basket is actually being sent somewhere. A haircut
   // and a collection order have no address, and demanding one costs the sale.
-  const needsAddress = bookableItems.some(
-    (item) => item.shippingMethod && !['PICKUP', 'DIGITAL', 'NONE'].includes(item.shippingMethod));
+  const needsAddress = bookableItems.some((item) => methodNeedsAddress(item.shippingMethod));
+
+  // The basket split by who is selling, so every line says exactly which shop or person it
+  // comes from — each group is a separate order with its own seller, delivery and questions.
+  const sellerGroups = groupBySeller(bookableItems);
 
   if (items.length === 0) {
     return (
@@ -144,6 +149,14 @@ export default function Checkout() {
       if (!paymentUrl && !data.awaitingApproval?.length) {
         throw new Error('Checkout did not return a payment link or orders awaiting approval. Your cart has been kept.');
       }
+      // Stripe's return is a full page load with nothing but a session id, so the
+      // confirmation page reads what was ordered — and from whom — from this snapshot.
+      const summary = {
+        items: bookableItems, subtotal, shipping, protection, total, currency,
+        customer: { fullName: customer.fullName, email: customer.email, address: needsAddress ? customer.address : '' },
+        awaitingApproval: data.awaitingApproval || [],
+      };
+      saveOrderSnapshot(summary);
       bookableItems.forEach((item) => dispatch(removeFromCart(item.listingId)));
 
       if (paymentUrl) {
@@ -155,9 +168,7 @@ export default function Checkout() {
 
       // Nothing was instantly purchasable — every item needs its seller to accept first,
       // so there is no payment to make yet. Say so instead of implying a completed sale.
-      navigate('/checkout/confirmation', {
-        state: { customer, items: bookableItems, total, currency, awaitingApproval: data.awaitingApproval || [] },
-      });
+      navigate('/checkout/confirmation', { state: summary });
     } catch (e) {
       setError(e.response?.data?.error || e.response?.data?.message || e.message
         || 'Failed to place order. Please try again.');
@@ -294,7 +305,7 @@ export default function Checkout() {
                       .map((item) => (
                         <div key={item.listingId} className="space-y-2.5">
                           <p className="text-[10px] font-black tracking-widest text-gray-500 truncate">
-                            For &ldquo;{item.title}&rdquo;
+                            For &ldquo;{item.title}&rdquo; · asked by {sellerOf(item).name}
                           </p>
                           {sellerQuestions
                             .filter((q) => q.listingId === item.listingId)
@@ -365,13 +376,27 @@ export default function Checkout() {
 </span>
               </div>
 
-              <div className="space-y-2 mb-4 max-h-[360px] overflow-y-auto scrollbar-hide pr-0.5">
+              <div className="space-y-3 mb-4 max-h-[420px] overflow-y-auto scrollbar-hide pr-0.5">
+                {sellerGroups.map((group) => {
+                  const SellerIcon = group.isShop ? Store : CircleUserRound;
+                  return (
+                <section key={group.key} className="rounded-xl border border-white/10 bg-black/30 overflow-hidden" aria-label={`Sold by ${group.name}`}>
+                  <header className="flex items-center gap-2 px-3 py-2 border-b border-white/5 bg-white/[0.02]">
+                    <SellerIcon className="w-3.5 h-3.5 text-[#CDFF00] shrink-0" />
+                    <p className="min-w-0 flex-1 truncate text-[11px] text-gray-400">
+                      {group.isShop ? 'Sold by shop ' : 'Sold by '}
+                      {group.href
+                        ? <Link to={group.href} className="font-bold text-white hover:underline">{group.name}</Link>
+                        : <span className="font-bold text-white">{group.name}</span>}
+                    </p>
+                  </header>
+                  <div className="p-1.5 space-y-1.5">
                 <AnimatePresence>
-                  {bookableItems.map((item) => (
+                  {group.items.map((item) => (
                     <Motion.div
                       key={item.listingId}
                       layout
-                      className="flex items-center gap-3 p-2.5 rounded-xl bg-black/40 border border-white/5"
+                      className="flex items-center gap-3 p-2 rounded-lg bg-black/40"
                     >
                       <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-800 shrink-0 flex items-center justify-center">
                         {item.emoji ? (
@@ -421,6 +446,10 @@ export default function Checkout() {
                     </Motion.div>
                   ))}
                 </AnimatePresence>
+                  </div>
+                </section>
+                  );
+                })}
               </div>
 
               <div className="border-t border-white/10 pt-3 space-y-2">

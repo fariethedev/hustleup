@@ -125,6 +125,36 @@ export function defaultMethodFor(listingType) {
   return SHIPPABLE_LISTING_TYPES.includes(listingType) ? 'PICKUP' : 'NONE';
 }
 
+/**
+ * Questions a seller using each method commonly needs answered before they can fulfil.
+ *
+ * <p>Offered as one-tap suggestions next to the delivery choice, never added automatically:
+ * each one becomes a required field at checkout, and a required field the seller did not
+ * actually need costs sales. Nothing here repeats what checkout already collects (name,
+ * email, phone, and a delivery address whenever something is sent).
+ */
+const DETAIL_SUGGESTIONS = {
+  PICKUP: ['Preferred collection day and time', 'Name of the person collecting'],
+  PARCEL_LOCKER: ['Parcel locker code (e.g. KRA01M)', 'Parcel locker city'],
+  COURIER: ['Delivery instructions (gate code, floor, flat)', 'Preferred delivery time'],
+  POST: ['Delivery instructions (gate code, floor, flat)'],
+  SELLER_DELIVERY: ['Preferred delivery day and time', 'Delivery instructions (gate code, floor, flat)'],
+  DIGITAL: ['Email or username to send it to'],
+  NONE: ['Preferred date and time', 'Anything I should know beforehand'],
+};
+
+/** Suggestions that suit any listing, shown after the method-specific ones. */
+const GENERAL_SUGGESTIONS = ['Size', 'Colour', 'Personalisation text'];
+
+export function detailSuggestionsFor(method) {
+  return [...new Set([...(DETAIL_SUGGESTIONS[method] || []), ...GENERAL_SUGGESTIONS])];
+}
+
+/** True when checkout asks the buyer for a delivery address for this method. */
+export function methodNeedsAddress(method) {
+  return !!method && !['PICKUP', 'DIGITAL', 'NONE'].includes(method);
+}
+
 export function getMethod(value) {
   return SHIPPING_METHODS.find((m) => m.value === value) || null;
 }
