@@ -1,12 +1,12 @@
 # HustleSpace staff workspace
 
-Open `/team`, or select **Staff workspace** from the main app's More menu. The
+Admins open `/team`, or select **Staff workspace** from the main app's More menu. The
 admin console also links to the workspace. It uses existing HustleSpace accounts
 and a separate layout, without the marketplace navigation.
 
 Only platform administrators and explicitly added staff have access. Being a
-seller or having a shop does not grant access. An administrator adds registered
-users by username on **People**, choosing Employee or Manager. Employees do not
+seller or having a shop does not grant access. On **People**, an administrator
+invites workers by email or a single-use link, choosing Employee or Manager. Employees do not
 need a selling subscription. Removing access unassigns their tasks; their prior
 messages and files remain available to the team.
 
@@ -25,7 +25,8 @@ records. Chat loads the latest 100 messages and offers older messages on demand.
 ## Runtime requirements
 
 Deploy the frontend, marketplace service, and API gateway together. Flyway applies
-`V55__staff_workspace.sql` from `hustleup-common` to create the staff tables. Both
+`V55__staff_workspace.sql` and `V56__staff_invitations.sql` from `hustleup-common`
+to create the staff and invitation tables. Both
 the Spring gateway and Cloudflare gateway route `/api/v1/staff/**` to marketplace.
 No production deployment or database migration is performed by editing these files.
 
