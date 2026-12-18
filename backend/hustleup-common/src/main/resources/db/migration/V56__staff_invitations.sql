@@ -1,0 +1,12 @@
+CREATE TABLE staff_invitations (
+ id VARCHAR(36) NOT NULL PRIMARY KEY,
+ token_hash CHAR(64) NOT NULL UNIQUE,
+ email VARCHAR(254) NULL,
+ staff_role VARCHAR(16) NOT NULL,
+ invited_by VARCHAR(36) NOT NULL,
+ expires_at TIMESTAMP NOT NULL,
+ accepted_by VARCHAR(36) NULL,
+ accepted_at TIMESTAMP NULL,
+ revoked_at TIMESTAMP NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -14,6 +14,7 @@ import { registerUser, googleLogin, facebookLogin, clearError, selectFieldErrors
 import { CircleX, ShoppingBasket, Hash, CircleCheck, Loader, ScanEye, EyeClosed, Navigation, MoveLeft, LockKeyhole, CircleUser, PhoneCall, WandSparkles } from 'lucide-react';
 import { POLISH_CITIES } from '../utils/constants';
 import { authApi } from '../api/client';
+import { staffDestination } from '../utils/staffPortal';
 import PasswordStrength from '../components/PasswordStrength';
 import { isValidPassword, passwordError } from '../utils/password';
 
@@ -162,7 +163,7 @@ export default function Register() {
   // OAuth sign-up and sign-in are the same request — the backend finds-or-creates the
   // account, so there's no separate "register with Google" endpoint to call.
   const afterSocialAuth = (resultAction, matcher) => {
-    if (matcher.match(resultAction)) navigate('/onboarding');
+    if (matcher.match(resultAction)) navigate(staffDestination() || '/onboarding');
   };
 
   const handleGoogle = useGoogleLogin({

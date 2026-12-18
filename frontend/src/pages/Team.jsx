@@ -25,7 +25,9 @@ export default function Team() {
   const [busy, setBusy] = useState(false);
   const [newTask, setNewTask] = useState(false);
   const [draft, setDraft] = useState(EMPTY_TASK);
-  const [member, setMember] = useState({ username: '', role: 'EMPLOYEE' });
+  const [member, setMember] = useState({ email: '', role: 'EMPLOYEE', sendEmail: true });
+  const [inviteUrl, setInviteUrl] = useState('');
+  const [invitations, setInvitations] = useState([]);
   const [message, setMessage] = useState('');
   const [query, setQuery] = useState('');
   const [mine, setMine] = useState(false);
@@ -34,9 +36,11 @@ export default function Team() {
   const manager = me?.role === 'ADMIN' || me?.role === 'MANAGER';
   const refresh = useCallback(async () => {
     const identity = await api.get('/staff/me');
+    if (active.current) { setMe(identity.data); setDenied(false); }
     const results = await Promise.all(['members', 'tasks', 'messages', 'files'].map(path => api.get(`/staff/${path}`)));
     if (!active.current) return;
     setMe(identity.data); setDenied(false);
+    if (identity.data.role === 'ADMIN') { const { data } = await api.get('/staff/invitations'); if (active.current) setInvitations(data); }
     setMembers(results[0].data); setTasks(results[1].data); setFiles(results[3].data);
     setMessages(previous => [...new Map([...previous, ...results[2].data].map(item => [item.id, item])).values()].sort((a, b) => a.id - b.id));
   }, []);
@@ -113,7 +117,17 @@ export default function Team() {
         {tab === 'files' && <section className="staff-panel"><div className="staff-toolbar"><label className="staff-search"><Search size={18} /><input aria-label="Search shared files" placeholder="Find a file…" value={query} onChange={event => setQuery(event.target.value)} /></label><label className="staff-upload">Upload a file<input aria-label="Upload a file" disabled={busy || !me.filesEnabled} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.epub,.zip,.jpg,.jpeg,.png,.webp,.mp3,.mp4" onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (!file) return; if (file.size === 0 || file.size > 50 * 1024 * 1024) { setError('Choose a nonempty file up to 50 MB.'); return; } const form = new FormData(); form.append('file', file); mutate(() => api.post('/staff/files', form, { headers: { 'Content-Type': 'multipart/form-data' } }), 'File shared with the team.'); }} /></label></div><p className="staff-muted">Documents, spreadsheets, presentations, images, ZIP, MP3 and MP4 · up to 50 MB. Downloads are restricted to current staff.</p>{!me.filesEnabled && <p className="staff-alert">Uploads need private file storage to be configured by your administrator.</p>}
           <div className="staff-file-list">{files.filter(file => file.filename.toLowerCase().includes(query.toLowerCase())).map(file => <article className="staff-file" key={file.id}><FolderOpen size={24} /><div className="staff-grow"><h3>{file.filename}</h3><p>{sizeLabel(file.sizeBytes)} · {file.author} · {dateLabel(file.createdAt)}</p></div><button disabled={busy} aria-label={`Download ${file.filename}`} onClick={() => mutate(async () => { const { data } = await api.get(`/staff/files/${file.id}/download`); const url = new URL(data.url); if (url.protocol !== 'https:') throw new Error('Invalid download URL'); window.location.assign(url.href); }, 'Download started.')}><Download size={18} /><span>Download</span></button>{(manager || file.uploadedBy === me.id) && <button disabled={busy} aria-label={`Remove ${file.filename}`} onClick={() => { if (window.confirm(`Remove ${file.filename} from shared files?`)) mutate(() => api.delete(`/staff/files/${file.id}`), 'File removed from the list.'); }}>Remove</button>}</article>)}</div>{!files.length && <div className="staff-empty"><FolderOpen size={36} /><h2>No shared files yet</h2><p>Upload the first file your team needs.</p></div>}{files.length > 0 && !files.some(file => file.filename.toLowerCase().includes(query.toLowerCase())) && <p className="staff-empty">No files match your search.</p>}
         </section>}
-        {tab === 'people' && <section className="staff-panel">{me.role === 'ADMIN' && <form className="staff-member-form" onSubmit={event => { event.preventDefault(); mutate(() => api.post('/staff/members', member), 'Staff access updated.', () => setMember({ username: '', role: 'EMPLOYEE' })); }}><div><h2>Add an employee</h2><p>Use their existing HustleSpace username. Adding an existing member updates their role.</p></div><label>Username<input required value={member.username} maxLength={100} onChange={event => setMember({ ...member, username: event.target.value })} placeholder="@username" /></label><label>Staff role<select value={member.role} onChange={event => setMember({ ...member, role: event.target.value })}><option value="EMPLOYEE">Employee</option><option value="MANAGER">Manager</option></select></label><button className="staff-primary" disabled={busy || !member.username.trim()}>Save staff access</button></form>}
+        {tab === 'people' && <section className="staff-panel">{me.role === 'ADMIN' && <>
+          <form className="staff-member-form" onSubmit={event => { event.preventDefault(); mutate(async () => { const { data } = await api.post('/staff/invitations', member); setInviteUrl(data.url); }, member.sendEmail ? 'Invitation created. Email delivery requested; you can also copy the link below.' : 'Invitation link created.'); }}>
+            <div><h2>Invite an employee</h2><p>Invite by email or create a single-use link. Access starts only when the worker accepts.</p></div>
+            <label>Invitation method<select value={member.sendEmail ? 'email' : 'link'} onChange={event => setMember({ ...member, sendEmail: event.target.value === 'email' })}><option value="email">Send email invitation</option><option value="link">Create invite link</option></select></label>
+            <label>Staff role<select value={member.role} onChange={event => setMember({ ...member, role: event.target.value })}><option value="EMPLOYEE">Employee</option><option value="MANAGER">Manager</option></select></label>
+            <label>{member.sendEmail ? 'Employee email' : 'Restrict to email (optional)'}<input type="email" required={member.sendEmail} value={member.email} maxLength={254} onChange={event => setMember({ ...member, email: event.target.value })} placeholder="worker@example.com" /></label>
+            <button className="staff-primary" disabled={busy}>{member.sendEmail ? 'Send invitation' : 'Create invite link'}</button>
+          </form>
+          {inviteUrl && <div className="staff-panel"><label>Invitation link<input readOnly value={inviteUrl} onFocus={event => event.target.select()} /></label><button onClick={async () => { try { await navigator.clipboard.writeText(inviteUrl); setNotice('Invitation link copied.'); } catch { setNotice('Select and copy the invitation link above.'); } }}>Copy invite link</button><p className="staff-muted">Valid for seven days. Share this single-use link only with the intended worker.</p></div>}
+          {invitations.length > 0 && <div className="staff-panel"><h2>Pending invitations</h2>{invitations.map(invite => <div className="staff-file" key={invite.id}><div className="staff-grow"><strong>{invite.email || 'Invite link'}</strong><p>{invite.role.toLowerCase()} · Expires {dateLabel(invite.expiresAt)}</p></div><button disabled={busy} onClick={() => mutate(() => api.delete(`/staff/invitations/${invite.id}`), 'Invitation revoked.')}>Revoke invitation</button></div>)}</div>}
+        </>}
           <p className="staff-muted">Managers assign work. Employees update their own tasks. Only admins manage access.</p><div className="staff-people">{members.map(person => <article key={person.id}><span className="staff-avatar">{person.name?.slice(0, 1).toUpperCase()}</span><div className="staff-grow"><h3>{person.name}</h3><p>{person.role.toLowerCase()}{person.id === me.id ? ' · You' : ''}</p></div>{me.role === 'ADMIN' && person.role !== 'ADMIN' && <button disabled={busy} onClick={() => { if (window.confirm(`Remove staff access for ${person.name}? Their tasks will become unassigned.`)) mutate(() => api.delete(`/staff/members/${person.id}`), 'Staff access removed.'); }}>Remove access</button>}</article>)}</div>
         </section>}
       </>}

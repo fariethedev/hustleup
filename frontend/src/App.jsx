@@ -7,6 +7,7 @@ import CartDrawer from './components/CartDrawer';
 import Home from './pages/Home';
 import { selectIsAuthenticated, selectUser } from './store/authSlice';
 import { landingRoute } from './utils/landing';
+import StaffInvite from './pages/StaffInvite';
 import { STAFF_PORTAL, staffDestination } from './utils/staffPortal';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -67,7 +68,7 @@ const NO_FOOTER_PATHS = ['/dm', '/login', '/register'];
 
 export default function App() {
   const location = useLocation();
-  const staffWorkspace = /^\/team\/?$/.test(location.pathname) || STAFF_PORTAL;
+  const staffWorkspace = /^\/team(?:\/|$)/.test(location.pathname) || STAFF_PORTAL;
   const noFooter = staffWorkspace || NO_FOOTER_PATHS.some((p) => location.pathname.startsWith(p));
 
   return (
@@ -84,6 +85,7 @@ export default function App() {
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<BrandLoader label="Loading page" />}>
         <Routes>
+          <Route path="/team/invite" element={<StaffInvite />} />
           <Route path="/" element={STAFF_PORTAL ? <Navigate to="/team" replace /> : <Home />} />
           <Route element={<GuestOnlyRoute />}>
             <Route path="/login" element={<Login />} />

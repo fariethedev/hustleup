@@ -79,3 +79,10 @@ npm run check
 Browser tests mock the API; backend tests verify authorization and conflict
 handling. Live database migrations and private R2 transfers need a configured
 runtime for an end-to-end deployment smoke test.
+
+
+## Staff invitations and production loading
+
+Only admin accounts see the main-app Staff workspace navigation. Workers open the private workspace through their invitation or a saved `/team` link. In People, admins can send an email invitation or create a single-use invitation link, optionally restricted to an email address. Invites expire after seven days and can be revoked before acceptance. Workers must sign in with a verified email; email-restricted invitations require the matching address. Only token hashes are stored. Email delivery uses the existing best-effort EmailService; the generated link remains available to copy if delivery fails.
+
+Staff request transactions share a database connection between JPA user lookup and JDBC staff queries. This avoids connection-pool exhaustion when the browser loads tasks, members, messages, and files concurrently.

@@ -22,7 +22,7 @@ import { STAFF_WORKSPACE_URL } from '../utils/staffPortal';
 // a small phone, so Dashboard lives here rather than being unreachable (which is what it was
 // before — it had no mobile entry point at all).
 const MORE_LINKS = [
-  { to: STAFF_WORKSPACE_URL, icon: Briefcase, label: 'Staff workspace', auth: true },
+  { to: STAFF_WORKSPACE_URL, icon: Briefcase, label: 'Staff workspace', auth: true, admin: true },
   { to: '/documents', icon: FileText, label: 'Document editor' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', auth: true },
   { to: '/payouts', icon: CreditCard, label: 'Seller payments', auth: true },
@@ -329,7 +329,7 @@ export default function Navbar() {
                         {/* mobileOnly entries are excluded: they exist to reach something the
                             phone's bottom bar has no room for, and desktop already has it as
                             a top-level tab. */}
-                        {MORE_LINKS.filter((l) => !l.mobileOnly).map((item) => {
+                        {MORE_LINKS.filter((l) => !l.mobileOnly && (!l.admin || user?.role === 'ADMIN')).map((item) => {
                           const { to, icon: Icon, label } = item;
                           return (
                           <Link
@@ -553,7 +553,7 @@ export default function Navbar() {
           <>
             <div className="fixed inset-0 z-40 pointer-events-auto" onClick={() => setMoreOpen(false)} />
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-48 max-h-[70dvh] overflow-y-auto overscroll-contain py-1.5 bg-[#0a0a0a] border border-white/10 rounded-2xl shadow-2xl z-50 pointer-events-auto">
-              {MORE_LINKS.filter((l) => !l.auth || isAuthenticated).map((item) => {
+              {MORE_LINKS.filter((l) => (!l.auth || isAuthenticated) && (!l.admin || user?.role === 'ADMIN')).map((item) => {
                 const { to, icon: Icon, label } = item;
                 return (
                 <Link

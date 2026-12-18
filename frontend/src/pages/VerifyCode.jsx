@@ -6,6 +6,8 @@ import { authApi, dispatchToast } from '../api/client';
 import { useDispatch, useSelector } from 'react-redux';
 import { sessionRestored, selectIsAuthenticated, selectUser } from '../store/authSlice';
 
+import { staffDestination } from '../utils/staffPortal';
+
 const LENGTH = 6;
 const RESEND_COOLDOWN = 30; // seconds
 
@@ -107,7 +109,7 @@ export default function VerifyCode() {
 
       setVerified(true);
       dispatchToast(res.data?.alreadyVerified ? 'Already verified' : 'Email confirmed', 'success');
-      const dest = !accessToken ? '/login' : wasAuthenticated ? (returnTo || '/dashboard') : '/onboarding';
+      const dest = !accessToken ? '/login' : staffDestination(returnTo) || (wasAuthenticated ? (returnTo || '/dashboard') : '/onboarding');
       setTimeout(() => navigate(dest), 1200);
     } catch (e) {
       setError(e.response?.data?.error || 'That code is invalid or has expired');

@@ -6,7 +6,7 @@ async function setup(page, role = 'ADMIN') {
     localStorage.setItem('hustleup_user', JSON.stringify({ id: 'me', username: 'owner', role: 'ADMIN' }));
     localStorage.setItem('hustlespace_privacy_v1', JSON.stringify({ version: 1, support: false, diagnostics: false }));
   });
-  const state = { members: [{ id: 'me', name: 'Owner', role }, { id: 'worker', name: 'Alex', role: 'EMPLOYEE' }], tasks: [], messages: [], files: [] };
+  const state = { members: [{ id: 'me', name: 'Owner', role }, { id: 'worker', name: 'Alex', role: 'EMPLOYEE' }], tasks: [], messages: [], files: [], invitations: [] };
   await page.route('**/api/v1/**', route => route.fulfill({ json: [] }));
   await page.route('**/api/v1/staff/**', async route => {
     const request = route.request();
@@ -20,6 +20,7 @@ async function setup(page, role = 'ADMIN') {
       expect(request.postDataBuffer().toString()).toContain('brief.txt');
       state.files.push({ id: 'file-1', filename: 'brief.txt', sizeBytes: 12, uploadedBy: 'me', author: 'Owner' });
     }
+    if (path === 'invitations') { state.invitations.push({ id: 'invite-1', ...request.postDataJSON(), expiresAt: '2026-12-25T10:00:00Z' }); return route.fulfill({ json: { url: 'https://www.hustlespace.space/team/invite#token=' + 'a'.repeat(43) } }); }
     if (path === 'members') state.members.push({ id: 'new-worker', name: request.postDataJSON().username, role: request.postDataJSON().role });
     return route.fulfill({ status: 204 });
   });
@@ -50,9 +51,10 @@ test('admin assigns work, tracks progress, chats and shares searchable files', a
   await page.getByLabel('Search shared files').fill('missing');
   await expect(page.getByText('No files match your search.')).toBeVisible();
   await page.getByRole('button', { name: 'People', exact: true }).click();
-  await page.getByLabel('Username', { exact: true }).fill('Jamie');
-  await page.getByRole('button', { name: 'Save staff access' }).click();
-  await expect(page.getByRole('heading', { name: 'Jamie' })).toBeVisible();
+  await page.getByLabel('Employee email', { exact: true }).fill('jamie@example.com');
+  await page.getByRole('button', { name: 'Send invitation', exact: true }).click();
+  await expect(page.getByLabel('Invitation link', { exact: true })).toHaveValue(/team\/invite#token=/);
+  await expect(page.getByText('jamie@example.com', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -84,4 +86,20 @@ test('staff deep link takes signed-out employees to login', async ({ page }) => 
   await page.route('**/api/v1/**', route => route.fulfill({ json: [] }));
   await page.goto('/team');
   await expect(page).toHaveURL(/\/login$/);
+});
+
+
+test('invite survives login and acceptance opens workspace', async ({ page }) => {
+  await setup(page);
+  await page.goto('/team/invite#token=' + 'a'.repeat(43));
+  await page.getByRole('button', { name: 'Accept invitation', exact: true }).click();
+  await expect(page).toHaveURL(/\/team$/);
+  await expect(page.getByRole('button', { name: 'New task', exact: true })).toBeVisible();
+});
+
+test('ordinary accounts do not see staff workspace navigation', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('hustleup_user', JSON.stringify({ id: 'buyer', role: 'BUYER' })));
+  await page.route('**/api/v1/**', route => route.fulfill({ json: [] }));
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Staff workspace', exact: true })).toHaveCount(0);
 });

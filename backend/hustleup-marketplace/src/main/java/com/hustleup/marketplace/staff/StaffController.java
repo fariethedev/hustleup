@@ -19,6 +19,9 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1/staff")
 @RequiredArgsConstructor
+// Share one connection between the JPA access check and JDBC queries. Without a
+// transaction, concurrent requests can each hold one connection while waiting for another.
+@Transactional(readOnly = true)
 public class StaffController {
     private final UserRepository users;
     private final JdbcTemplate jdbc;
@@ -75,6 +78,7 @@ public class StaffController {
     }
     public record MemberInput(String username, String role) {}
     @PostMapping("/members")
+    @Transactional
     public ResponseEntity<Void> addMember(@RequestBody MemberInput input) {
         Actor actor = admin();
         if (!Set.of("MANAGER", "EMPLOYEE").contains(Objects.toString(input.role(), "")))
@@ -100,6 +104,7 @@ public class StaffController {
     }
     public record TaskInput(String title, String description, UUID assigneeId, String priority, LocalDate dueDate) {}
     @PostMapping("/tasks")
+    @Transactional
     public Map<String, String> createTask(@RequestBody TaskInput input) {
         Actor actor = manager();
         assignee(input.assigneeId());
@@ -147,6 +152,7 @@ public class StaffController {
     }
     public record MessageInput(String body) {}
     @PostMapping("/messages")
+    @Transactional
     public ResponseEntity<Void> sendMessage(@RequestBody MessageInput input) {
         Actor actor = access();
         jdbc.update("INSERT INTO staff_messages (author_id,body) VALUES (?,?)", actor.id(), text(input.body(), 4000, true));
@@ -158,6 +164,7 @@ public class StaffController {
         return jdbc.queryForList("SELECT f.id,f.filename,f.size_bytes AS sizeBytes,f.uploaded_by AS uploadedBy,COALESCE(NULLIF(u.username,''),u.full_name,'Former staff') AS author,f.created_at AS createdAt FROM staff_files f LEFT JOIN users u ON u.id=f.uploaded_by ORDER BY f.created_at DESC LIMIT 1000");
     }
     @PostMapping(value = "/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Transactional
     public ResponseEntity<Void> upload(@RequestParam MultipartFile file) {
         Actor actor = access();
         if (!storage.isEnabled()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Private file storage is not configured");
@@ -175,6 +182,7 @@ public class StaffController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("url", storage.digitalProductUrl((String) files.getFirst().get("storage_ref"), (String) files.getFirst().get("filename"))));
     }
     @DeleteMapping("/files/{id}")
+    @Transactional
     public ResponseEntity<Void> removeFile(@PathVariable UUID id) {
         Actor actor = access();
         // Remove the listing; retain the private object for operational recovery.
