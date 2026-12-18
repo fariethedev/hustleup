@@ -14,7 +14,7 @@ const normalizeItem = (item) => {
   // Offers are negotiated through bookings. A local price cannot authorize a discount.
   const line = { ...item };
   delete line.negotiatedPrice;
-  return { ...line, listingId: String(item.listingId), price, quantity: positiveQuantity(item.quantity) };
+  return { ...line, listingId: String(item.listingId), price, quantity: item.documentName ? 1 : positiveQuantity(item.quantity) };
 };
 
 export const isStorefrontItem = (item) => String(item.listingId).startsWith('shop:');
@@ -49,7 +49,7 @@ const cartSlice = createSlice({
       const existing = state.items.find((i) => i.listingId === line.listingId);
       if (existing) {
         // A regular listing card must not overwrite an accepted deal's price or quantity.
-        if (!existing.bookingId || line.bookingId) Object.assign(existing, line, { quantity: line.bookingId ? 1 : Math.min(999, existing.quantity + line.quantity) });
+        if (!existing.bookingId || line.bookingId) Object.assign(existing, line, { quantity: line.bookingId || line.documentName ? 1 : Math.min(999, existing.quantity + line.quantity) });
       } else {
         state.items.push(line);
       }
@@ -62,7 +62,7 @@ const cartSlice = createSlice({
     },
     updateQuantity(state, { payload: { listingId, quantity } }) {
       const item = state.items.find((i) => i.listingId === String(listingId));
-      if (item && !item.bookingId) item.quantity = positiveQuantity(quantity);
+      if (item && !item.bookingId) item.quantity = item.documentName ? 1 : positiveQuantity(quantity);
       persist(state.items);
     },
     setNegotiatedPrice(state, { payload: { listingId, price } }) {

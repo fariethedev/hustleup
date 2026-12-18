@@ -1,4 +1,4 @@
-import { Slice, ChefHat, Cake, Footprints, Box, Hammer, Luggage, Building2 } from 'lucide-react';
+import { Slice, ChefHat, Cake, Footprints, Box, FileText, Hammer, Luggage, Building2 } from 'lucide-react';
 
 // `color` is a solid Tailwind bg-* class, one per category — not a gradient. Each still
 // gets its own hue so a category is still recognisable at a glance (a listing-type fallback
@@ -9,6 +9,7 @@ export const LISTING_TYPES = [
   { value: 'FOOD', label: 'Food & Catering', icon: ChefHat, color: 'bg-orange-500' },
   { value: 'EVENT', label: 'Events & Entertainment', icon: Cake, color: 'bg-purple-500' },
   { value: 'FASHION', label: 'Fashion & Clothing', icon: Footprints, color: 'bg-fuchsia-500' },
+  { value: 'DOCUMENT', label: 'Documents & files', icon: FileText, color: 'bg-blue-500' },
   { value: 'GOODS', label: 'Goods & Products', icon: Box, color: 'bg-blue-500' },
   { value: 'SKILL', label: 'Skills & Services', icon: Hammer, color: 'bg-emerald-500' },
   // Spare luggage allowance sold by the kg — mainly Poland-to-Africa, carrying goods home

@@ -123,13 +123,14 @@ public class ListingController {
             @RequestParam(required = false) BigDecimal billsAmount,
             // RENTAL only. False (the default) keeps the listing in the standard enquiry/
             // negotiation flow; true lets the agent take payment immediately at booking.
-            @RequestParam(defaultValue = "false") boolean payOnPlatform) {
+            @RequestParam(defaultValue = "false") boolean payOnPlatform,
+            @RequestParam(required = false) MultipartFile documentFile) {
         return ResponseEntity.ok(listingService.create(title, description, listingType,
                 price, currency, negotiable, city, agentFee, swapEnabled,
                 shippingMethod, shippingPrice, eventStartsAt, eventVenue,
                 eventCapacity, salesOpenAt, salesCloseAt, checkoutFields, meta, images,
                 destinationCity, luggageCapacityKg, depositAmount, agentFeeAmount,
-                billsAmount, payOnPlatform));
+                billsAmount, payOnPlatform, documentFile));
     }
 
     // JSON body (not @RequestParam/form fields) — matches how the dashboard's price/negotiable

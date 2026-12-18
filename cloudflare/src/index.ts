@@ -71,7 +71,7 @@ function route(path: string): Route | null {
   if (under(path, "/api/v1/stories", "/api/v1/follows", "/api/v1/feed", "/api/v1/communities",
     "/api/v1/news", "/api/v1/dating")) return to("SOCIAL");
   if (under(path, "/api/v1/listings", "/api/v1/bookings", "/api/v1/reviews", "/api/v1/availability",
-    "/api/v1/payouts", "/api/v1/feedback", "/api/v1/claims", "/api/v1/jobs")) return to("MARKETPLACE");
+    "/api/v1/payouts", "/api/v1/feedback", "/api/v1/claims", "/api/v1/jobs", "/api/v1/staff")) return to("MARKETPLACE");
   if (under(path, "/api/v1/admin/orders", "/api/v1/admin/safety", "/api/v1/admin/trust") ||
     ["/api/v1/admin/jobs", "/api/v1/admin/marketplace-stats", "/api/v1/admin/sales", "/api/v1/admin/claims"].includes(path)) return to("MARKETPLACE");
   if (under(path, "/api/v1/admin/reports")) return to("SOCIAL");

@@ -69,6 +69,7 @@
     "PUBLIC_URL": "https://api.hustlespace.space",
     "FRONTEND_URL": "https://hustlespace.space",
     "EXTRA_CORS_ORIGINS": "",
+    "R2_PRIVATE_BUCKET": "hustlespace-private",
     "SENTRY_ENV": "production",
     "AWS_REGION": "us-east-1"
   }

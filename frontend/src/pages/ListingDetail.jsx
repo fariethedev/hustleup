@@ -116,7 +116,7 @@ export default function ListingDetail() {
   const handleAddToCart = () => {
     if (!listing) return;
     dispatch(addToCart({
-      listingId: listing.id,
+      listingId: listing.id, documentName: listing.documentName,
       title: listing.title,
       price: Number(listing.price),
       currency: listing.currency || 'PLN',
@@ -165,7 +165,7 @@ export default function ListingDetail() {
       // in a list, and press a second button. Every step between deciding and paying is a
       // step a buyer can leave through, and the seller carries the cost of that.
       const booking = await bookingsApi.create({
-        listingId: listing.id,
+        listingId: listing.id, documentName: listing.documentName,
         availabilitySlotId: selectedSlotId,
         paymentMethod: payMethod,
         ...(selectedService ? { service: selectedService } : {}),
@@ -211,7 +211,7 @@ export default function ListingDetail() {
     try {
       const when = prefDate ? `${prefDate}T${prefTime || '12:00'}` : '';
       await bookingsApi.create({
-        listingId: listing.id,
+        listingId: listing.id, documentName: listing.documentName,
         paymentMethod: payMethod,
         ...(selectedService ? { service: selectedService } : {}),
         ...(when ? { scheduledAt: when } : {}),
@@ -229,7 +229,7 @@ export default function ListingDetail() {
     if (!listing) return;
     setTicketLoading(true);
     try {
-      const booking = await bookingsApi.create({ listingId: listing.id, quantity: ticketQty });
+      const booking = await bookingsApi.create({ listingId: listing.id, documentName: listing.documentName, quantity: ticketQty });
 
       // Straight to payment. Tickets are minted when the money lands, not when the booking
       // is made — a ticket that admits someone at the door has to mean they paid, and this
@@ -265,7 +265,7 @@ export default function ListingDetail() {
     if (!listing) return;
     setLuggageLoading(true);
     try {
-      const booking = await bookingsApi.create({ listingId: listing.id, quantity: kgQty });
+      const booking = await bookingsApi.create({ listingId: listing.id, documentName: listing.documentName, quantity: kgQty });
       const bookingId = booking.data?.id;
       if (bookingId) {
         const session = await bookingsApi.checkoutSession(bookingId);
@@ -366,7 +366,7 @@ export default function ListingDetail() {
   const handleBuyNow = () => {
     if (!listing) return;
     dispatch(addToCart({
-      listingId: listing.id,
+      listingId: listing.id, documentName: listing.documentName,
       title: listing.title,
       price: Number(listing.price),
       currency: listing.currency || 'PLN',

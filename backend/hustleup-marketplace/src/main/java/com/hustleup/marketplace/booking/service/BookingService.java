@@ -108,7 +108,7 @@ public class BookingService {
      * flow. EVENT and appointment slots are already handled by their own earlier branches.
      */
     private static final java.util.Set<ListingType> INSTANT_PURCHASE_TYPES =
-            java.util.Set.of(ListingType.GOODS, ListingType.FASHION, ListingType.FOOD);
+            java.util.Set.of(ListingType.GOODS, ListingType.FASHION, ListingType.FOOD, ListingType.DOCUMENT);
 
     // --- Dependencies (injected via constructor) ---
 
@@ -509,6 +509,8 @@ public class BookingService {
         // taking payment on the platform (payOnPlatform) — the default keeps it in the
         // standard INQUIRED flow below, which is what "send an enquiry" actually is: a
         // request the agent must accept before anything is charged.
+        if (listing.getListingType() == ListingType.DOCUMENT && (listing.getDocumentRef() == null || qty != 1 || offeredPrice != null))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Buy one document at its listed price");
         boolean rentalPayNow = listing.getListingType() == ListingType.RENTAL && listing.isPayOnPlatform();
         if ((INSTANT_PURCHASE_TYPES.contains(listing.getListingType()) || rentalPayNow) && offeredPrice == null) {
             // A room isn't bought by the unit — quantity multiplying the price makes sense
@@ -524,6 +526,8 @@ public class BookingService {
                     .sellerId(listing.getSellerId())
                     .listingId(listingId)
                     .offeredPrice(listing.getPrice())
+                    .documentRef(listing.getDocumentRef())
+                    .documentName(listing.getDocumentName())
                     .agreedPrice(agreed)
                     .currency(listing.getCurrency())
                     .fulfilment(deliveryFor(listing, sellerRisk.buyerConfirmationRequired()))

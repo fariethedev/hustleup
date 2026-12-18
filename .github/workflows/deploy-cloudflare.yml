@@ -64,6 +64,6 @@ jobs:
         working-directory: cloudflare
         run: |
           npm ci
-          npx wrangler deploy \
+          npx wrangler deploy --keep-vars \
             --var "PUBLIC_URL:${PUBLIC_URL}" \
             --var "EXTRA_CORS_ORIGINS:${{ vars.EXTRA_CORS_ORIGINS }}"

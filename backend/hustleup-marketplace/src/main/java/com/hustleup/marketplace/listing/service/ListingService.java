@@ -147,6 +147,9 @@ public class ListingService {
         return enrichAll(listingRepository.findBySellerIdAndStatusNot(sellerId, ListingStatus.DELETED), false);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.hustleup.common.storage.PrivateR2Storage documentStorage;
+
     public ListingDto create(String title, String description, String listingType, BigDecimal price,
                               String currency, boolean negotiable, String city, boolean agentFee,
                               boolean swapEnabled, String shippingMethod, BigDecimal shippingPrice,
@@ -156,6 +159,18 @@ public class ListingService {
                               String destinationCity, String luggageCapacityKg,
                               BigDecimal depositAmount, BigDecimal agentFeeAmount,
                               BigDecimal billsAmount, boolean payOnPlatform) {
+        return create(title, description, listingType, price, currency, negotiable, city, agentFee, swapEnabled, shippingMethod, shippingPrice, eventStartsAt, eventVenue, eventCapacity, salesOpenAt, salesCloseAt, checkoutFields, meta, images, destinationCity, luggageCapacityKg, depositAmount, agentFeeAmount, billsAmount, payOnPlatform, null);
+    }
+
+    public ListingDto create(String title, String description, String listingType, BigDecimal price,
+                              String currency, boolean negotiable, String city, boolean agentFee,
+                              boolean swapEnabled, String shippingMethod, BigDecimal shippingPrice,
+                              String eventStartsAt, String eventVenue,
+                              String eventCapacity, String salesOpenAt, String salesCloseAt,
+                              String checkoutFields, String meta, List<MultipartFile> images,
+                              String destinationCity, String luggageCapacityKg,
+                              BigDecimal depositAmount, BigDecimal agentFeeAmount,
+                              BigDecimal billsAmount, boolean payOnPlatform, MultipartFile documentFile) {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User seller = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -189,22 +204,33 @@ public class ListingService {
         //
         // A thin gallery is the honest representation of a thin gallery.
 
+        String documentRef = null;
+        String documentName = null;
+        if (type == ListingType.DOCUMENT) {
+            if (price == null || price.signum() <= 0) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Document listings require a price above zero");
+            com.hustleup.marketplace.document.DocumentFiles.validate(documentFile);
+            if (!documentStorage.isEnabled()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "Private document storage is not configured");
+            documentRef = documentStorage.storeDigitalProduct(documentFile);
+            documentName = com.hustleup.marketplace.document.DocumentFiles.name(documentFile);
+        }
         Listing listing = Listing.builder()
+                .documentRef(documentRef)
+                .documentName(documentName)
                 .sellerId(seller.getId())
                 .title(title)
                 .description(description)
                 .listingType(type)
                 .price(price)
                 .currency(currency != null ? currency : "GBP")
-                .negotiable(negotiable)
+                .negotiable(type != ListingType.DOCUMENT && negotiable)
                 .locationCity(city)
-                .swapEnabled(swapEnabled)
+                .swapEnabled(type != ListingType.DOCUMENT && swapEnabled)
                 // An unrecognised or absent method falls back to NONE rather than failing the
                 // post: a seller who has written a good listing should not lose it to a bad
                 // enum name, and NONE is the safe reading (nothing is promised to be shipped).
-                .shippingMethod(resolveShipping(ShippingMethod.parse(shippingMethod), type))
+                .shippingMethod(type == ListingType.DOCUMENT ? ShippingMethod.DIGITAL : resolveShipping(ShippingMethod.parse(shippingMethod), type))
                 // Postage cannot be negative, and a blank field means free.
-                .shippingPrice(shippingPrice != null && shippingPrice.compareTo(BigDecimal.ZERO) > 0
+                .shippingPrice(type != ListingType.DOCUMENT && shippingPrice != null && shippingPrice.compareTo(BigDecimal.ZERO) > 0
                         ? shippingPrice : BigDecimal.ZERO)
                 // Only meaningful for EVENT listings; parseEventStart returns null for the
                 // blank strings every other category's create form sends.
@@ -443,6 +469,14 @@ public class ListingService {
         if (billsAmount != null) listing.setBillsAmount(positiveOrNull(billsAmount));
         if (payOnPlatform != null) listing.setPayOnPlatform(payOnPlatform);
 
+        if (listing.getListingType() == ListingType.DOCUMENT) {
+            if (listing.getPrice() == null || listing.getPrice().signum() <= 0)
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Document listings require a price above zero");
+            listing.setShippingMethod(ShippingMethod.DIGITAL);
+            listing.setShippingPrice(BigDecimal.ZERO);
+            listing.setNegotiable(false);
+            listing.setSwapEnabled(false);
+        }
         Listing saved = listingRepository.save(listing);
         algoliaIndexService.indexListing(saved);
         return enrichDto(saved);

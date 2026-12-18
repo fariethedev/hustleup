@@ -35,6 +35,9 @@ public enum ListingType {
      */
     GOODS,
 
+    /** A private PDF or DOCX delivered after payment. */
+    DOCUMENT,
+
     /**
      * Freelance skills and professional services offered on a project or hourly basis.
      * Examples: web development, graphic design, photography, tutoring.

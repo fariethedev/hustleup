@@ -29,6 +29,7 @@ import java.util.UUID;
 public class BookingDto {
 
     // --- Identity ---
+    private String documentName;
     private UUID id; // unique identifier of this booking
 
     // --- Buyer info ---
@@ -123,6 +124,7 @@ public class BookingDto {
     public static BookingDto fromEntity(Booking booking) {
         return BookingDto.builder()
                 .id(booking.getId())
+                .documentName(booking.getDocumentName())
                 .buyerId(booking.getBuyerId())
                 .sellerId(booking.getSellerId())
                 .listingId(booking.getListingId())

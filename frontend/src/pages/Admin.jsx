@@ -1,3 +1,4 @@
+import { STAFF_WORKSPACE_URL } from '../utils/staffPortal';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -71,9 +72,10 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen text-white max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
-      <div className="flex items-center gap-3 mb-1">
+      <div className="flex flex-wrap items-center gap-3 mb-1">
         <ShieldPlus className="w-7 h-7 text-[#CDFF00]" />
         <h1 className="text-2xl font-black tracking-tight">Admin console</h1>
+        <Link to={STAFF_WORKSPACE_URL} className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4 text-sm font-bold">Open staff workspace</Link>
       </div>
       <p className="text-sm text-gray-500 mb-7">Sales, reports, disputes, verifications and accounts.</p>
 

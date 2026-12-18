@@ -79,3 +79,9 @@ hs_err_pid*.log
 cloudflare/.secrets.env
 cloudflare/.wrangler/
 cloudflare/.dev.vars
+
+frontend/test-results/
+frontend/playwright-report/
+.vercel/
+.vercel
+.env*

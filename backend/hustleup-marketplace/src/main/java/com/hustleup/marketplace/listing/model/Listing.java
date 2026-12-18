@@ -70,7 +70,13 @@ public class Listing {
     // columnDefinition = "VARCHAR(36)" pins the exact DDL so Hibernate generates
     // the right column type when it creates or validates the schema.
     @Column(columnDefinition = "VARCHAR(36)")
-    private UUID id; // unique identifier for this listing
+    private UUID id;
+
+    @Column(name = "document_ref", length = 200)
+    private String documentRef;
+
+    @Column(name = "document_name", length = 200)
+    private String documentName; // unique identifier for this listing
 
     // sellerId is a soft foreign key to the users table (managed by the common service).
     // We intentionally do NOT use @ManyToOne here because the User entity lives in a

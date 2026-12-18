@@ -66,7 +66,13 @@ public class Booking {
     // works universally.
     @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(columnDefinition = "VARCHAR(36)")
-    private UUID id; // globally unique identifier for this booking
+    private UUID id;
+
+    @Column(name = "document_ref", length = 200)
+    private String documentRef;
+
+    @Column(name = "document_name", length = 200)
+    private String documentName; // globally unique identifier for this booking
 
     // Soft foreign key to the users table — the buyer who initiated the booking.
     // Not a @ManyToOne join to keep the module boundary clean.

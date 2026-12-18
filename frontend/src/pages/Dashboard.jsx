@@ -756,6 +756,7 @@ export default function Dashboard() {
                             <Link to={`/listing/${booking.listingId}`} className="text-xl font-bold text-white hover:text-[#CDFF00] transition-colors tracking-tight block">
                               {booking.listingTitle || 'Project Title'}
 </Link>
+                            {!!booking.documentName && ['PAID', 'TRANSFERRED'].includes(booking.paymentStatus) && booking.status !== 'CANCELLED' && <Link className="inline-flex min-h-12 items-center underline font-bold" to={`/documents?bookingId=${booking.id}`}>Open shared document</Link>}
 
                             <div className="flex flex-wrap items-center gap-3 mt-1 text-[9px] font-black tracking-[0.1em] text-gray-500">
                               <span className="flex items-center gap-1">
@@ -1384,7 +1385,7 @@ function AvailabilityTab({ listings, slots, onChange }) {
     try {
       await availabilityApi.remove(id);
       onChange();
-    } catch (e) {
+    } catch {
       dispatchToast('Could not remove slot', 'error');
     }
   };

@@ -1,54 +1,13 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { useSelector } from 'react-redux';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
-import BankConnection from './components/BankConnection';
 import Home from './pages/Home';
-import Explore from './pages/Explore';
-import ExploreListings from './pages/ExploreListings';
-import ExploreShops from './pages/ExploreShops';
-import ExploreCreators from './pages/ExploreCreators';
-import ListingDetail from './pages/ListingDetail';
-import CreateListing from './pages/CreateListing';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import VerifyEmail from './pages/VerifyEmail';
-import VerifyCode from './pages/VerifyCode';
-import Terms from './pages/Terms';
-import Privacy from './pages/Privacy';
-import Dashboard from './pages/Dashboard';
-import Settings from './pages/Settings';
-import Onboarding from './pages/Onboarding';
-import Messages from './pages/Messages';
-import Profile from './pages/Profile';
-import Feed from './pages/Feed';
-import Dating from './pages/Dating';
-import DirectMessages from './pages/DirectMessages';
-import Jobs from './pages/Jobs';
-import News from './pages/News';
-import PublisherApply from './pages/PublisherApply';
-import Admin from './pages/Admin';
-import NotificationDetail from './pages/NotificationDetail';
-import Swaps from './pages/Swaps';
-import Leaderboard from './pages/Leaderboard';
-import ShopDetail from './pages/ShopDetail';
-import ShopNegotiation from './pages/ShopNegotiation';
-import ShopCheckout from './pages/ShopCheckout';
-import ShopProduct from './pages/ShopProduct';
-import ShopConfirmation from './pages/ShopConfirmation';
-import Checkout from './pages/Checkout';
-import CheckoutConfirmation from './pages/CheckoutConfirmation';
-import Tickets from './pages/Tickets';
-import TicketDetail from './pages/TicketDetail';
-import EventDoor from './pages/EventDoor';
-import PaymentSuccess from './pages/PaymentSuccess';
-import PaymentCancelled from './pages/PaymentCancelled';
 import { selectIsAuthenticated, selectUser } from './store/authSlice';
 import { landingRoute } from './utils/landing';
+import { STAFF_PORTAL, staffDestination } from './utils/staffPortal';
 import { ToastProvider } from './context/ToastContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -59,32 +18,73 @@ import VerifyEmailPrompt from './components/VerifyEmailPrompt';
 import ScrollToTop from './components/ScrollToTop';
 import BrandLoader from './components/BrandLoader';
 
+const BankConnection = lazy(() => import('./components/BankConnection'));
+const Explore = lazy(() => import('./pages/Explore'));
+const ExploreListings = lazy(() => import('./pages/ExploreListings'));
+const ExploreShops = lazy(() => import('./pages/ExploreShops'));
+const ExploreCreators = lazy(() => import('./pages/ExploreCreators'));
+const ListingDetail = lazy(() => import('./pages/ListingDetail'));
+const CreateListing = lazy(() => import('./pages/CreateListing'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const VerifyEmail = lazy(() => import('./pages/VerifyEmail'));
+const VerifyCode = lazy(() => import('./pages/VerifyCode'));
+const Terms = lazy(() => import('./pages/Terms'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Messages = lazy(() => import('./pages/Messages'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Feed = lazy(() => import('./pages/Feed'));
+const Dating = lazy(() => import('./pages/Dating'));
+const DirectMessages = lazy(() => import('./pages/DirectMessages'));
+const Jobs = lazy(() => import('./pages/Jobs'));
+const News = lazy(() => import('./pages/News'));
+const PublisherApply = lazy(() => import('./pages/PublisherApply'));
+const Admin = lazy(() => import('./pages/Admin'));
+const NotificationDetail = lazy(() => import('./pages/NotificationDetail'));
+const Swaps = lazy(() => import('./pages/Swaps'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const ShopDetail = lazy(() => import('./pages/ShopDetail'));
+const ShopNegotiation = lazy(() => import('./pages/ShopNegotiation'));
+const ShopCheckout = lazy(() => import('./pages/ShopCheckout'));
+const ShopProduct = lazy(() => import('./pages/ShopProduct'));
+const ShopConfirmation = lazy(() => import('./pages/ShopConfirmation'));
+const Checkout = lazy(() => import('./pages/Checkout'));
+const CheckoutConfirmation = lazy(() => import('./pages/CheckoutConfirmation'));
+const Tickets = lazy(() => import('./pages/Tickets'));
+const TicketDetail = lazy(() => import('./pages/TicketDetail'));
+const EventDoor = lazy(() => import('./pages/EventDoor'));
+const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'));
+const PaymentCancelled = lazy(() => import('./pages/PaymentCancelled'));
+const Documents = lazy(() => import('./pages/Documents'));
+const Team = lazy(() => import('./pages/Team'));
+
 const NO_FOOTER_PATHS = ['/dm', '/login', '/register'];
 
 export default function App() {
   const location = useLocation();
-  const [booting, setBooting] = useState(true);
-  const noFooter = NO_FOOTER_PATHS.some((p) => location.pathname.startsWith(p));
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setBooting(false), 700);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const staffWorkspace = /^\/team\/?$/.test(location.pathname) || STAFF_PORTAL;
+  const noFooter = staffWorkspace || NO_FOOTER_PATHS.some((p) => location.pathname.startsWith(p));
 
   return (
-    <>
-    {booting && <div className="brand-boot-screen"><BrandLoader label="Getting HustleSpace ready" /></div>}
+
     <ThemeProvider>
     <ToastProvider>
       <ScrollToTop />
-      <CrispChat />
+      {!staffWorkspace && <CrispChat />}
       <BookingAlertListener />
       <VerifyEmailPrompt />
-      <Navbar key={location.pathname} />
-      <CartDrawer />
-      <main className={`flex-1 ${location.pathname === '/' ? 'pt-0 pb-0' : noFooter ? 'pt-14 md:pt-16 pb-0' : 'pt-14 md:pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
+      {!staffWorkspace && <Navbar key={location.pathname} />}
+      {!staffWorkspace && <CartDrawer />}
+      <main className={`flex-1 ${location.pathname === '/' || staffWorkspace ? 'pt-0 pb-0' : noFooter ? 'pt-14 md:pt-16 pb-0' : 'pt-14 md:pt-16 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0'}`}>
+        <ErrorBoundary key={location.pathname}>
+        <Suspense fallback={<BrandLoader label="Loading page" />}>
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={STAFF_PORTAL ? <Navigate to="/team" replace /> : <Home />} />
           <Route element={<GuestOnlyRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -109,8 +109,10 @@ export default function App() {
           {/* Public on purpose — rankings are social proof, so a logged-out visitor
               needs to be able to see them. */}
           <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/documents" element={<Documents />} />
 
           <Route element={<ProtectedRoute />}>
+            <Route path="/team" element={<Team />} />
             <Route path="/shop/:id" element={<ShopDetail />} />
             <Route path="/shop/:id/product/:productId/negotiate" element={<ShopNegotiation />} />
             <Route path="/shop/:id/product/:productId" element={<ShopProduct />} />
@@ -150,23 +152,25 @@ export default function App() {
           <Route path="/payment/cancel" element={<PaymentCancelled />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
+        </ErrorBoundary>
       </main>
       {!noFooter && <Footer />}
     </ToastProvider>
     </ThemeProvider>
-    </>
   );
 }
 
 function GuestOnlyRoute() {
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const user = useSelector(selectUser);
+  const location = useLocation();
 
   if (!isAuthenticated) return <Outlet />;
   // Same destination as a fresh sign-in — an already signed-in visitor opening /login
   // should land where logging in would have put them, admins on the console included.
   // This used to be a hardcoded /feed, which is how the two rules drifted apart.
-  return <Navigate to={landingRoute(user)} replace />;
+  return <Navigate to={staffDestination(location.state?.from) || landingRoute(user)} replace />;
 }
 
 function ProtectedRoute() {
@@ -174,7 +178,7 @@ function ProtectedRoute() {
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/register" replace state={{ from: location.pathname + location.search + location.hash }} />;
+    return <Navigate to={staffDestination(location.pathname) ? '/login' : '/register'} replace state={{ from: location.pathname + location.search + location.hash }} />;
   }
 
   return <Outlet />;

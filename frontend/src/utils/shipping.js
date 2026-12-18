@@ -122,6 +122,7 @@ export const SHIPPABLE_LISTING_TYPES = ['GOODS', 'FASHION', 'FOOD'];
  * which is simply the truth for a haircut.
  */
 export function defaultMethodFor(listingType) {
+  if (listingType === 'DOCUMENT') return 'DIGITAL';
   return SHIPPABLE_LISTING_TYPES.includes(listingType) ? 'PICKUP' : 'NONE';
 }
 

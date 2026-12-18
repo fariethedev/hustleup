@@ -37,6 +37,7 @@ import java.util.function.UnaryOperator;
 public class ListingDto {
 
     // --- Identity ---
+    private String documentName;
     private UUID id;         // unique identifier of the listing, mirrored from the entity
     private UUID sellerId;   // UUID of the seller who owns this listing
 
@@ -175,6 +176,7 @@ public class ListingDto {
     public static ListingDto fromEntity(Listing listing, UnaryOperator<String> urlRefresher) {
         return ListingDto.builder()
                 .id(listing.getId())
+                .documentName(listing.getDocumentName())
                 .sellerId(listing.getSellerId())
                 .title(listing.getTitle())
                 .description(listing.getDescription())

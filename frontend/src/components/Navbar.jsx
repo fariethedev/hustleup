@@ -9,10 +9,11 @@ import GlobalSearch from './GlobalSearch';
 import { timeAgo } from '../utils/time';
 import { displayName } from '../utils/displayName';
 import PendingSalesButton from './PendingSalesButton';
-import { LogOut, Home, Compass, LayoutDashboard, Send, User, Heart, Layers, Search, ShoppingBag, BellRing, CheckCheck, MoreHorizontal, LayoutGrid, Briefcase, Newspaper, Repeat, Trophy, Ticket } from 'lucide-react';
+import { LogOut, Home, Compass, LayoutDashboard, Send, User, Heart, Layers, Search, ShoppingBag, BellRing, CheckCheck, MoreHorizontal, LayoutGrid, Briefcase, Newspaper, Repeat, Trophy, Ticket, FileText } from 'lucide-react';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { CreditCard } from 'lucide-react';
 import { uploadUrl } from '../config';
+import { STAFF_WORKSPACE_URL } from '../utils/staffPortal';
 
 // Secondary links that don't get their own pill/tab (to avoid crowding the main
 // nav) but still need to be reachable from anywhere via the "More" menu.
@@ -21,6 +22,8 @@ import { uploadUrl } from '../config';
 // a small phone, so Dashboard lives here rather than being unreachable (which is what it was
 // before — it had no mobile entry point at all).
 const MORE_LINKS = [
+  { to: STAFF_WORKSPACE_URL, icon: Briefcase, label: 'Staff workspace', auth: true },
+  { to: '/documents', icon: FileText, label: 'Document editor' },
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', auth: true },
   { to: '/payouts', icon: CreditCard, label: 'Seller payments', auth: true },
   { to: '/dashboard?tab=sales', icon: ShoppingBag, label: 'My sales', auth: true, mobileOnly: true },

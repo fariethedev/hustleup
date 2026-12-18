@@ -79,6 +79,7 @@ export default function CreateListing() {
     shippingMethod: '', shippingPrice: '',
   });
   const [images, setImages] = useState([]);
+  const [documentFile, setDocumentFile] = useState(null);
   // HAIR_BEAUTY / SKILL only: the menu of services, each with its own price.
   const [serviceRows, setServiceRows] = useState([{ name: '', price: '', durationMins: '' }]);
   const [cropIndex, setCropIndex] = useState(null);
@@ -136,9 +137,11 @@ export default function CreateListing() {
       setError('Enter a valid delivery cost of 0 or more.');
       return;
     }
+    if (form.listingType === 'DOCUMENT' && (!documentFile || Number(form.price) <= 0)) { setError('Choose a PDF or DOCX and set a price above zero.'); return; }
     setLoading(true);
     try {
       const formData = new FormData();
+      if (form.listingType === 'DOCUMENT') formData.append('documentFile', documentFile);
       formData.append('title', form.title.trim());
       formData.append('description', form.description.trim());
       formData.append('listingType', form.listingType);
@@ -245,8 +248,8 @@ export default function CreateListing() {
   // buttons: the old form repeated Back/Next in every step with its own disabled rule, so the
   // rules drifted and step 3 could be reached with a price the previous step had rejected.
   const STEP_META = {
-    1: { label: 'Basics', blurb: 'Tell people what you’re offering', icon: Grid2x2, canAdvance: !!(form.title.trim() && form.listingType) },
-    2: { label: 'Price', blurb: 'Set your price and how buyers receive it', icon: PiggyBank, canAdvance: form.price !== '' && Number.isFinite(Number(form.price)) && Number(form.price) >= 0 && (!chargesPostage || (Number.isFinite(Number(form.shippingPrice || 0)) && Number(form.shippingPrice || 0) >= 0)) },
+    1: { label: 'Basics', blurb: 'Tell people what you’re offering', icon: Grid2x2, canAdvance: !!(form.title.trim() && form.listingType && (form.listingType !== 'DOCUMENT' || documentFile)) },
+    2: { label: 'Price', blurb: 'Set your price and how buyers receive it', icon: PiggyBank, canAdvance: form.price !== '' && Number.isFinite(Number(form.price)) && Number(form.price) >= 0 && (form.listingType !== 'DOCUMENT' || Number(form.price) > 0) && (!chargesPostage || (Number.isFinite(Number(form.shippingPrice || 0)) && Number(form.shippingPrice || 0) >= 0)) },
     3: { label: 'Review', blurb: 'Adjust your photos and review before publishing', icon: ImageIcon, canAdvance: true },
   };
   const meta = STEP_META[step];
@@ -331,6 +334,14 @@ export default function CreateListing() {
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className="space-y-6"
             >
+              <aside className="rounded-xl border border-white/15 bg-white/5 p-4 space-y-2">
+                <h2 className="text-base font-bold text-white">Selling a document?</h2>
+                <p className="text-sm text-gray-400">Documents & files is a listing category. Choose it to upload a PDF or DOCX, set a price and give each buyer private access after payment.</p>
+                <button type="button" onClick={() => setCategory('DOCUMENT')} className="inline-flex min-h-12 items-center rounded-lg border border-white/20 px-3 font-semibold text-white">Choose Documents & files</button>
+                <Link to="/documents" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-lg px-3 font-semibold text-white underline underline-offset-4 focus-visible:outline focus-visible:outline-2">
+                  Open document editor (new tab)
+                </Link>
+              </aside>
               <fieldset>
                 <legend className="text-base font-bold text-white mb-1">What are you listing?</legend>
                 <p className="mb-3 text-sm text-gray-400">Pick the closest match.</p>
@@ -391,6 +402,16 @@ export default function CreateListing() {
                   {LISTING_GUIDANCE[form.listingType]?.hint}
                 </p>}
               </fieldset>
+              {form.listingType === 'DOCUMENT' && <section className="space-y-2">
+                <label htmlFor="listing-document" className="block font-bold">Document buyers receive</label>
+                <input id="listing-document" type="file" accept=".pdf,.docx" onChange={event => {
+                  const file = event.target.files?.[0];
+                  if (file && (!/\.(pdf|docx)$/i.test(file.name) || file.size === 0 || file.size > 10 * 1024 * 1024)) { setError('Choose a nonempty PDF or DOCX up to 10 MB.'); event.target.value = ''; setDocumentFile(null); return; }
+                  setDocumentFile(file || null); setError('');
+                }} />
+                {documentFile && <p className="text-sm text-[#CDFF00]" role="status">Selected: {documentFile.name} · {(documentFile.size / 1024 / 1024).toFixed(2)} MB</p>}
+                <p className="text-sm text-gray-400">PDF or DOCX, up to 10 MB. The file stays private until payment. Each buyer gets a separate shared workspace. DOCX editing preserves text only; PDF editing adds text and drawn signatures.</p>
+              </section>}
 
               <div>
                 <label htmlFor="listing-title" className="block text-sm font-semibold text-gray-300 mb-2">Listing title <span className="text-gray-500">(required)</span></label>
@@ -506,6 +527,7 @@ export default function CreateListing() {
                 </div>
               </div>
 
+              {form.listingType !== 'DOCUMENT' && <>
               <Motion.button
                 type="button"
                 whileTap={{ scale: 0.98 }}
@@ -560,6 +582,7 @@ export default function CreateListing() {
                 </div>
               </Motion.button>
 
+              </>}
               {/* Delivery. Asked here, next to the price, because it is part of what the buyer
                   pays and part of what the seller is promising — not an afterthought to sort
                   out in DMs once money has changed hands. The choice also decides which
@@ -569,7 +592,7 @@ export default function CreateListing() {
                   <Forklift className="w-3.5 h-3.5" /> How do you deliver this? *
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {SHIPPING_METHODS.map((m) => {
+                  {SHIPPING_METHODS.filter(m => form.listingType !== 'DOCUMENT' || m.value === 'DIGITAL').map((m) => {
                     const Icon = m.icon;
                     const isActive = form.shippingMethod === m.value;
                     return (

@@ -1,0 +1,15 @@
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='shop_products' AND COLUMN_NAME='digital_download');
+SET @s := IF(@c=0, 'ALTER TABLE shop_products ADD COLUMN digital_download BOOLEAN NOT NULL DEFAULT FALSE', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='shop_products' AND COLUMN_NAME='digital_file_ref');
+SET @s := IF(@c=0, 'ALTER TABLE shop_products ADD COLUMN digital_file_ref VARCHAR(200) NULL', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='shop_products' AND COLUMN_NAME='digital_file_name');
+SET @s := IF(@c=0, 'ALTER TABLE shop_products ADD COLUMN digital_file_name VARCHAR(200) NULL', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='shop_orders' AND COLUMN_NAME='digital_file_ref');
+SET @s := IF(@c=0, 'ALTER TABLE shop_orders ADD COLUMN digital_file_ref VARCHAR(200) NULL', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='shop_orders' AND COLUMN_NAME='digital_file_name');
+SET @s := IF(@c=0, 'ALTER TABLE shop_orders ADD COLUMN digital_file_name VARCHAR(200) NULL', 'DO 0');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;

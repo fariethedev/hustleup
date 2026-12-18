@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: data:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src blob: data:">
+<style>
+* { box-sizing: border-box; } body { margin: 0; background: #f5f6f3; color: #18181b; font: 16px -apple-system, BlinkMacSystemFont, sans-serif; }
+body.dark { background: #0e0e10; color: #f5f5f7; } button, input, textarea { font: inherit; } button { min-height: 44px; border: 1px solid #d5d5da; border-radius: 12px; background: white; color: #18181b; font-weight: 700; padding: 8px 12px; }
+button.primary { background: #cdff00; border-color: #cdff00; color: #151a00; } button:disabled { opacity: .45; } .toolbar { padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .toolbar input { min-height: 44px; flex: 1; min-width: 150px; border: 1px solid #c8c8cf; border-radius: 12px; padding: 9px; }
+.hint { margin: 0; padding: 0 14px 12px; color: #52525b; line-height: 1.4; font-size: 13px; } .dark .hint { color: #d3d3da; } #error { color: #b42332; font-weight: 700; padding: 0 14px; } .dark #error { color: #ff9ca6; }
+#pdf-section, #word-section, #sign-dialog { display: none; } #pages { text-align: center; padding: 0 8px 8px; } #page-wrap { position: relative; display: inline-block; max-width: 100%; vertical-align: top; background: white; box-shadow: 0 2px 12px #0003; } #page, #overlay { display: block; max-width: 100%; } #overlay { position: absolute; inset: 0; touch-action: manipulation; } #word { display: block; width: calc(100% - 24px); min-height: 55vh; margin: 0 12px 12px; padding: 18px; border: 1px solid #d4d4d8; border-radius: 12px; color: #18181b; background: white; line-height: 1.55; resize: vertical; }
+#sign-dialog { position: fixed; inset: 0; z-index: 4; background: #000a; padding: 20px; align-items: center; justify-content: center; } #sign-card { background: white; color: #18181b; border-radius: 18px; width: min(100%, 520px); padding: 16px; } #signature { display: block; width: 100%; height: 150px; border: 1px solid #999; border-radius: 10px; background: white; touch-action: none; }
+</style></head><body>
+<p id="status" class="hint" role="status">Choose a PDF or Word document to begin.</p><p id="error" role="alert"></p>
+<section id="pdf-section" aria-label="PDF editor">
+  <div class="toolbar"><button id="previous">Previous</button><span id="page-count"></span><button id="next">Next</button></div>
+  <div class="toolbar"><input id="text" type="text" placeholder="Text to add" maxlength="250" aria-label="Text to add"><button id="add-text">Place text</button><button id="sign">Draw signature</button><button id="undo">Undo</button></div>
+  <p id="pdf-hint" class="hint">Add text or draw a signature, then tap the page to place it. Existing PDF text cannot be changed.</p>
+  <div id="pages"><div id="page-wrap"><canvas id="page"></canvas><canvas id="overlay" aria-label="PDF page; tap to place your text or signature"></canvas></div></div>
+</section>
+<section id="word-section" aria-label="Word document editor"><p class="hint">Edit the text below. Export creates a new DOCX; formatting, images, tables and existing signatures from the original are not preserved.</p><textarea id="word" aria-label="Document text"></textarea><div class="toolbar"><button id="word-sign">Add drawn signature at the end</button><button id="clear-word-sign">Remove signature</button></div></section>
+<div id="sign-dialog" role="dialog" aria-modal="true" aria-label="Draw your signature"><div id="sign-card"><h2>Draw your signature</h2><p>Use your finger or stylus. This adds a visual signature, without identity verification.</p><canvas id="signature" width="600" height="200" aria-label="Signature drawing area"></canvas><div class="toolbar"><button id="clear-sign">Clear</button><button id="cancel-sign">Cancel</button><button id="use-sign" class="primary">Use signature</button></div></div></div>
+<script>/* DOCUMENT_EDITOR_BUNDLE */</script></body></html>

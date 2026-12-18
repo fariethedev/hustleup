@@ -1,4 +1,5 @@
 export const LISTING_GUIDANCE = {
+  DOCUMENT: { examples: 'Templates, agreements, guides and worksheets', title: 'e.g. Business plan template', hint: 'Sell a private document and add details together with each buyer after payment.' },
   HAIR_BEAUTY: { examples: 'Haircuts, braids, nails and beauty treatments', title: 'e.g. Knotless braids — medium length', hint: 'For a treatment or appointment. Selling shampoo or cosmetics? Choose Goods & Products. Manage a salon with services and time slots from Your shop.' },
   FOOD: { examples: 'Groceries, homemade meals, cakes and catering', title: 'e.g. Fresh vegetables — weekly box', hint: 'For food people can order. If you manage a grocery shop, add products to Your shop to track stock and orders.' },
   EVENT: { examples: 'Concerts, parties, workshops and tickets', title: 'e.g. Saturday ceramics workshop', hint: 'Add the date, venue and ticket capacity in the final step.' },
