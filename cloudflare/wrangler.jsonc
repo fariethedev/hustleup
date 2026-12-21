@@ -71,6 +71,8 @@
     "EXTRA_CORS_ORIGINS": "",
     "R2_PRIVATE_BUCKET": "hustlespace-private",
     "SENTRY_ENV": "production",
-    "AWS_REGION": "us-east-1"
+    "AWS_REGION": "us-east-1",
+    // Private bucket (no r2.dev, no custom domain) for documents, paid downloads and chat media.
+    "R2_PRIVATE_BUCKET": "hustlespace-private"
   }
 }
