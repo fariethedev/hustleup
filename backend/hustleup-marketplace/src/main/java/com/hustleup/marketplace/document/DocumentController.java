@@ -18,6 +18,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/v1/bookings/{id}/document")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class DocumentController {
     private final BookingRepository bookings;
     private final UserRepository users;
