@@ -1433,7 +1433,7 @@ function AvailabilityTab({ listings, slots, onChange }) {
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black tracking-widest ${s.booked ? 'bg-[#CDFF00]/15 text-[#CDFF00]' : 'bg-white/5 text-gray-400'}`}>
+                <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black tracking-widest ${s.booked ? 'bg-blue-500/15 text-blue-400' : 'bg-white/5 text-gray-400'}`}>
                   {s.booked ? 'Booked' : 'Open'}
 </span>
                 {!s.booked && (

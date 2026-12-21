@@ -24,7 +24,7 @@ export const BOOKING_STATUS_MAP = {
   POSTED: { label: 'Posted', color: 'bg-sky-500/15 text-sky-400' },
   INQUIRED: { label: 'Inquired', color: 'bg-[#CDFF00]/15 text-[#CDFF00]' },
   NEGOTIATING: { label: 'Negotiating', color: 'bg-[#CDFF00]/15 text-[#CDFF00]' },
-  BOOKED: { label: 'Booked', color: 'bg-emerald-500/15 text-emerald-400' },
+  BOOKED: { label: 'Booked', color: 'bg-blue-500/15 text-blue-400' },
   COMPLETED: { label: 'Completed', color: 'bg-green-500/15 text-green-400' },
   CANCELLED: { label: 'Cancelled', color: 'bg-[#CDFF00]/15 text-[#CDFF00]' },
 };

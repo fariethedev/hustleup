@@ -50,7 +50,7 @@ export default function PendingSalesButton({ compact = false }) {
   const statusTone = (status) => ({
     INQUIRED: 'text-amber-400 bg-amber-400/10 border-amber-400/20',
     NEGOTIATING: 'text-[#FF00FF] bg-[#FF00FF]/10 border-[#FF00FF]/25',
-    BOOKED: 'text-[#CDFF00] bg-[#CDFF00]/10 border-[#CDFF00]/20',
+    BOOKED: 'text-blue-400 bg-blue-500/15 border-blue-500/20',
   }[status] || 'text-gray-400 bg-white/5 border-white/10');
 
   const statusLabel = (status) => ({
