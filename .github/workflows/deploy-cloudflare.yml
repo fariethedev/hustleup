@@ -66,4 +66,5 @@ jobs:
           npm ci
           npx wrangler deploy --keep-vars \
             --var "PUBLIC_URL:${PUBLIC_URL}" \
+            --var "R2_PRIVATE_BUCKET:hustlespace-private" \
             --var "EXTRA_CORS_ORIGINS:${{ vars.EXTRA_CORS_ORIGINS }}"
